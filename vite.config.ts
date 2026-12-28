@@ -35,7 +35,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: false, // one manifest per coach lives in public/, see src/platform/appIcon.ts
-      workbox: { globPatterns: ['**/*.{js,css,html,png,webp,woff2,webmanifest}'], maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, navigateFallback: `${base}index.html`, cleanupOutdatedCaches: true },
+      // Manifests stay out of the offline copy: a saved one makes phones install the previous icon after an update.
+      workbox: { globPatterns: ['**/*.{js,css,html,png,webp,woff2}'], maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, navigateFallback: `${base}index.html`, cleanupOutdatedCaches: true },
     }),
   ],
 })
