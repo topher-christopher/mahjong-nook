@@ -1,0 +1,87 @@
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
+import art from 'virtual:tile-art'
+import { coachById, type CoachId } from '../config/coaches'
+import { FLOWER, JOKER, isSuited, numberOf, suitOf, tileCode, tileFile, tileName, type Kind } from '../engine/tiles'
+import type { Pose } from '../engine/content'
+import type { Grade } from '../engine/coach_scorer'
+import { useStore } from '../store'
+
+export const asset = (path: string) => `${import.meta.env.BASE_URL}assets/${path}`
+const HAVE = new Set(art)
+
+/* ---------- Navigation: the hash keeps the phone's back button working ---------- */
+const subscribe = (f: () => void) => { window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f) }
+export const useRoute = () => useSyncExternalStore(subscribe, () => window.location.hash.replace(/^#\/?/, ''))
+export const go = (to: string) => { window.location.hash = `/${to}` }
+
+/* ---------- Tiles ---------- */
+export type Mark = 'best' | 'miss' | 'keep' | 'new' | 'picked' | undefined
+const suitClass = (k: Kind) => (isSuited(k) ? ['dot', 'bam', 'crak'][suitOf(k) / 9] : 'plain')
+export function TileFace({ k, mark, dim }: { k: Kind; mark?: Mark; dim?: boolean }) {
+  const labels = useStore((s) => s.settings.labels)
+  const file = tileFile(k)
+  const cls = `tile ${mark ? `m-${mark}` : ''} ${dim ? 'dim' : ''}`
+  if (HAVE.has(file)) return (
+    <span className={cls} title={tileName(k)}>
+      <img src={asset(`tiles/${file}`)} alt={tileName(k)} draggable={false} />
+      {labels && k !== FLOWER && k !== JOKER && <b className={`tag ${suitClass(k)}`} aria-hidden>{isSuited(k) ? `${numberOf(k)}${tileCode(k)[0]}` : tileCode(k)}</b>}
+    </span>
+  )
+  // Artwork not drawn yet: a plain labeled rectangle with the exact file name it is waiting for.
+  return (
+    <span className={`${cls} todo ${suitClass(k)}`} role="img" aria-label={tileName(k)} title={`${tileName(k)} (needs public/assets/tiles/${file})`}>
+      <b>{isSuited(k) ? numberOf(k) : tileCode(k)}</b><i>{tileName(k).replace(/^\d /, '')}</i><small>{file}</small>
+    </span>
+  )
+}
+export function TileRow({ kinds, marks, size = 'm' }: { kinds: Kind[]; marks?: Mark[]; size?: 's' | 'm' }) {
+  return <span className={`tiles ${size}`}>{kinds.map((k, i) => <TileFace key={i} k={k} mark={marks?.[i]} />)}</span>
+}
+/** Marks the first matching copies of each listed tile. */
+export function markKinds(rack: Kind[], groups: [Kind[], Mark][]): Mark[] {
+  const out: Mark[] = rack.map(() => undefined)
+  for (const [list, mark] of groups) for (const k of list) { const i = rack.findIndex((x, j) => x === k && !out[j]); if (i >= 0) out[i] = mark }
+  return out
+}
+
+/* ---------- Coach ---------- */
+export function CoachImg({ pose, id }: { pose: Pose; id?: CoachId }) {
+  const mine = useStore((s) => s.coach)
+  const c = coachById(id ?? mine)
+  return <img className="coach-img" src={asset(`coach/${c.id}_${pose}.webp`)} alt={`${c.name}, ${pose}`} draggable={false} />
+}
+export function CoachSays({ pose, children }: { pose: Pose; children: ReactNode }) {
+  return <div className="says"><CoachImg pose={pose} /><div className="bubble">{children}</div></div>
+}
+export const poseFor = (g: Grade): Pose => ({ Best: 'impressed', Strong: 'impressed', Okay: 'pointing', Suboptimal: 'thinking', Mistake: 'shrug' } as const)[g]
+export const poseForScore = (n: number): Pose => (n >= 90 ? 'celebrating' : n >= 75 ? 'impressed' : n >= 55 ? 'pointing' : 'shrug')
+
+/* ---------- Layout ---------- */
+export function Page({ title, back, children, wide }: { title: string; back?: string; children: ReactNode; wide?: boolean }) {
+  return (
+    <main className={`page ${wide ? 'wide' : ''}`}>
+      <header className="bar">{back !== undefined && <button className="link" onClick={() => go(back)}>Back</button>}<h1>{title}</h1></header>
+      {children}
+    </main>
+  )
+}
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal(); return () => d?.close() }, [])
+  return (
+    <dialog ref={ref} className="sheet" aria-label={title} onCancel={(e) => { e.preventDefault(); onClose() }} onClick={(e) => { if (e.target === ref.current) onClose() }}>
+      <div className="sheet-in"><header className="bar"><h2>{title}</h2><button className="link" onClick={onClose}>Close</button></header>{children}</div>
+    </dialog>
+  )
+}
+export function Meter({ label, value, was }: { label: string; value: number | null; was?: number | null }) {
+  return (
+    <div className="meter">
+      <span>{label}</span><b>{value === null ? 'Not yet' : was !== null && was !== undefined && was !== value ? `${was}% to ${value}%` : `${value}%`}</b>
+      <div className="track" role="img" aria-label={`${label}: ${value ?? 0} percent`}><i style={{ width: `${value ?? 0}%` }} />{was !== null && was !== undefined && <u style={{ left: `${was}%` }} />}</div>
+    </div>
+  )
+}
+export function Toggle({ label, on, set }: { label: string; on: boolean; set: (v: boolean) => void }) {
+  return <label className="toggle"><span>{label}</span><input type="checkbox" role="switch" checked={on} onChange={(e) => set(e.target.checked)} /></label>
+}

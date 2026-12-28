@@ -1,0 +1,789 @@
+{
+ "id": "core-patterns",
+ "version": 1,
+ "title": "Core Patterns Practice Card",
+ "disclaimer": "Original Core Patterns Practice Card — teaches transferable American Mahjong hand reading. Not affiliated with or endorsed by the National Mah Jongg League.",
+ "sections": [
+  {
+   "id": "zero",
+   "name": "Classic Zero Digits"
+  },
+  {
+   "id": "even",
+   "name": "2468"
+  },
+  {
+   "id": "like",
+   "name": "Any Like Numbers"
+  },
+  {
+   "id": "quint",
+   "name": "Quints"
+  },
+  {
+   "id": "run",
+   "name": "Consecutive Run"
+  },
+  {
+   "id": "odd",
+   "name": "13579"
+  },
+  {
+   "id": "honor",
+   "name": "Winds & Dragons"
+  },
+  {
+   "id": "three",
+   "name": "369"
+  },
+  {
+   "id": "pairs",
+   "name": "Singles & Pairs"
+  }
+ ],
+ "hands": [
+  {
+   "id": "YR-01",
+   "section": "zero",
+   "name": "Zero Digits, Evens",
+   "points": 25,
+   "concealed": false,
+   "suits": "2 suits + Soap",
+   "groups": [
+    {
+     "label": "FF",
+     "size": 2,
+     "tile": { "kind": "flower" },
+     "jokerEligible": false
+    },
+    {
+     "label": "2020",
+     "size": 4,
+     "tiles": [
+      { "kind": "num", "value": 2, "suit": "S1" },
+      { "kind": "dragon", "which": "soap" },
+      { "kind": "num", "value": 2, "suit": "S1" },
+      { "kind": "dragon", "which": "soap" }
+     ],
+     "jokerEligible": false
+    },
+    {
+     "label": "4444",
+     "size": 4,
+     "tile": { "kind": "num", "value": 4, "suit": "S1" },
+     "jokerEligible": true
+    },
+    {
+     "label": "6666",
+     "size": 4,
+     "tile": { "kind": "num", "value": 6, "suit": "S2" },
+     "jokerEligible": true
+    }
+   ],
+   "coachTag": "Teaches Soap as 0 and protecting non-joker pairs."
+  },
+  {
+   "id": "YR-02",
+   "section": "zero",
+   "name": "Double Zero, Dragons",
+   "points": 30,
+   "concealed": true,
+   "suits": "2 suits + all 4 Soaps + Dragons",
+   "groups": [
+    {
+     "label": "2020",
+     "size": 4,
+     "tiles": [
+      { "kind": "num", "value": 2, "suit": "S1" },
+      { "kind": "dragon", "which": "soap" },
+      { "kind": "num", "value": 2, "suit": "S1" },
+      { "kind": "dragon", "which": "soap" }
+     ],
+     "jokerEligible": false
+    },
+    {
+     "label": "2020",
+     "size": 4,
+     "tiles": [
+      { "kind": "num", "value": 2, "suit": "S2" },
+      { "kind": "dragon", "which": "soap" },
+      { "kind": "num", "value": 2, "suit": "S2" },
+      { "kind": "dragon", "which": "soap" }
+     ],
+     "jokerEligible": false
+    },
+    {
+     "label": "RRR",
+     "size": 3,
+     "tile": { "kind": "dragon", "which": "red" },
+     "jokerEligible": true
+    },
+    {
+     "label": "GGG",
+     "size": 3,
+     "tile": { "kind": "dragon", "which": "green" },
+     "jokerEligible": true
+    }
+   ],
+   "coachTag": "Uses all 4 Soaps. If one is discarded, this hand is dead!"
+  },
+  {
+   "id": "EV-01",
+   "section": "even",
+   "name": "Evens Ladder",
+   "points": 25,
+   "concealed": false,
+   "suits": "1 suit",
+   "groups": [
+    {
+     "label": "FF",
+     "size": 2,
+     "tile": { "kind": "flower" },
+     "jokerEligible": false
+    },
+    {
+     "label": "22",
+     "size": 2,
+     "tile": { "kind": "num", "value": 2, "suit": "S1" },
+     "jokerEligible": false
+    },
+    {
+     "label": "444",
+     "size": 3,
+     "tile": { "kind": "num", "value": 4, "suit": "S1" },
+     "jokerEligible": true
+    },
+    {
+     "label": "6666",
+     "size": 4,
+     "tile": { "kind": "num", "value": 6, "suit": "S1" },
+     "jokerEligible": true
+    },
+    {
+     "label": "888",
+     "size": 3,
+     "tile": { "kind": "num", "value": 8, "suit": "S1" },
+     "jokerEligible": true
+    }
+   ],
+   "coachTag": "One suit of evens. Guard the pair of 2s, because jokers can't help it."
+  },
+  {
+   "id": "EV-02",
+   "section": "even",
+   "name": "Evens Split",
+   "points": 25,
+   "concealed": false,
+   "suits": "2 suits",
+   "groups": [
+    {
+     "label": "FF",
+     "size": 2,
+     "tile": { "kind": "flower" },
+     "jokerEligible": false
+    },
+    {
+     "label": "2222",
+     "size": 4,
+     "tile": { "kind": "num", "value": 2, "suit": "S1" },
+     "jokerEligible": true
+    },
+    {
+     "label": "44",
+     "size": 2,
+     "tile": { "kind": "num", "value": 4, "suit": "S1" },
+     "jokerEligible": false
+    },
+    {
+     "label": "66",
+     "size": 2,
+     "tile": { "kind": "num", "value": 6, "suit": "S2" },
+     "jokerEligible": false
+    },
+    {
+     "label": "8888",
+     "size": 4,
+     "tile": { "kind": "num", "value": 8, "suit": "S2" },
+     "jokerEligible": true
+    }
+   ],
+   "coachTag": "Three pairs to protect. Save jokers for the 2s and 8s."
+  },
+  {
+   "id": "LN-01",
+   "section": "like",
+   "name": "Like Numbers, Big Flowers",
+   "points": 25,
+   "concealed": false,
+   "suits": "3 suits, any one number",
+   "x": {
+    "min": 1,
+    "max": 9
+   },
+   "groups": [
+    {
+     "label": "FFFF",
+     "size": 4,
+     "tile": { "kind": "flower" },
+     "jokerEligible": true
+    },
+    {
+     "label": "XXXX",
+     "size": 4,
+     "tile": { "kind": "num", "offset": 0, "suit": "S1" },
+     "jokerEligible": true
+    },
+    {
+     "label": "XX",
+     "size": 2,
+     "tile": { "kind": "num", "offset": 0, "suit": "S2" },
+     "jokerEligible": false
+    },
+    {
+     "label": "XXXX",
+     "size": 4,
+     "tile": { "kind": "num", "offset": 0, "suit": "S3" },
+     "jokerEligible": true
+    }
+   ],
+   "coachTag": "One number across all three suits. Great when you hold lots of the same number."
+  },
+  {
+   "id": "LN-02",
+   "section": "like",
+   "name": "Like Numbers, Dragon",
+   "points": 30,
+   "concealed": false,
+   "suits": "3 suits, any one number + any one Dragon",
+   "x": {
+    "min": 1,
+    "max": 9
+   },
+   "groups": [
+    {
+     "label": "FF",
+     "size": 2,
+     "tile": { "kind": "flower" },
+     "jokerEligible": false
+    },
+    {
+     "label": "XXX",
+     "size": 3,
+     "tile": { "kind": "num", "offset": 0, "suit": "S1" },
+     "jokerEligible": true
+    },
+    {
+     "label": "XXX",
+     "size": 3,
+     "tile": { "kind": "num", "offset": 0, "suit": "S2" },
+     "jokerEligible": true
+    },
+    {
+     "label": "XXX",
+     "size": 3,
+     "tile": { "kind": "num", "offset": 0, "suit": "S3" },
+     "jokerEligible": true
+    },
+    {
+     "label": "DDD",
+     "size": 3,
+     "tile": { "kind": "dragon", "which": "any" },
+     "jokerEligible": true
+    }
+   ],
+   "coachTag": "Four joker-friendly pungs and only one pair, so it bends easily."
+  },
+  {
+   "id": "QU-01",
+   "section": "quint",
+   "name": "Quint Bridge",
+   "points": 40,
+   "concealed": false,
+   "suits": "1 suit, X = 1 to 7",
+   "x": {
+    "min": 1,
+    "max": 7
+   },
+   "groups": [
+    {
+     "label": "FF",
+     "size": 2,
+     "tile": { "kind": "flower" },
+     "jokerEligible": false
+    },
+    {
+     "label": "XXXXX",
+     "size": 5,
+     "tile": { "kind": "num", "offset": 0, "suit": "S1" },
+     "jokerEligible": true,
+     "requiresJokers": true
+    },
+    {
+     "label": "X+1 X+1",
+     "size": 2,
+     "tile": { "kind": "num", "offset": 1, "suit": "S1" },
+     "jokerEligible": false
+    },
+    {
+     "label": "X+2 ×5",
+     "size": 5,
+     "tile": { "kind": "num", "offset": 2, "suit": "S1" },
+     "jokerEligible": true,
+     "requiresJokers": true
+    }
+   ],
+   "coachTag": "A quint always needs at least one joker. Chase this only when jokers find you."
+  },
+  {
+   "id": "QU-02",
+   "section": "quint",
+   "name": "Twin Quints",
+   "points": 45,
+   "concealed": false,
+   "suits": "2 suits, any one number",
+   "x": {
+    "min": 1,
+    "max": 9
+   },
+   "groups": [
+    {
+     "label": "FFFF",
+     "size": 4,
+     "tile": { "kind": "flower" },
+     "jokerEligible": true
+    },
+    {
+     "label": "XXXXX",
+     "size": 5,
+     "tile": { "kind": "num", "offset": 0, "suit": "S1" },
+     "jokerEligible": true,
+     "requiresJokers": true
+    },
+    {
+     "label": "XXXXX",
+     "size": 5,
+     "tile": { "kind": "num", "offset": 0, "suit": "S2" },
+     "jokerEligible": true,
+     "requiresJokers": true
+    }
+   ],
+   "coachTag": "No pairs at all, but you need two or more jokers."
+  },
+  {
+   "id": "CR-01",
+   "section": "run",
+   "name": "Four-Step Run",
+   "points": 25,
+   "concealed": false,
+   "suits": "1 suit, X = 1 to 6",
+   "x": {
+    "min": 1,
+    "max": 6
+   },
+   "groups": [
+    {
+     "label": "FF",
+     "size": 2,
+     "tile": { "kind": "flower" },
+     "jokerEligible": false
+    },
+    {
+     "label": "XXX",
+     "size": 3,
+     "tile": { "kind": "num", "offset": 0, "suit": "S1" },
+     "jokerEligible": true
+    },
+    {
+     "label": "X+1 ×3",
+     "size": 3,
+     "tile": { "kind": "num", "offset": 1, "suit": "S1" },
+     "jokerEligible": true
+    },
+    {
+     "label": "X+2 ×3",
+     "size": 3,
+     "tile": { "kind": "num", "offset": 2, "suit": "S1" },
+     "jokerEligible": true
+    },
+    {
+     "label": "X+3 ×3",
+     "size": 3,
+     "tile": { "kind": "num", "offset": 3, "suit": "S1" },
+     "jokerEligible": true
+    }
+   ],
+   "coachTag": "Four neighbours in one suit. Easy to slide up or down by one number."
+  },
+  {
+   "id": "CR-02",
+   "section": "run",
+   "name": "Two-Suit Run",
+   "points": 25,
+   "concealed": false,
+   "suits": "2 suits, X = 1 to 6",
+   "x": {
+    "min": 1,
+    "max": 6
+   },
+   "groups": [
+    {
+     "label": "XX",
+     "size": 2,
+     "tile": { "kind": "num", "offset": 0, "suit": "S1" },
+     "jokerEligible": false
+    },
+    {
+     "label": "X+1 ×4",
+     "size": 4,
+     "tile": { "kind": "num", "offset": 1, "suit": "S1" },
+     "jokerEligible": true
+    },
+    {
+     "label": "X+2 ×4",
+     "size": 4,
+     "tile": { "kind": "num", "offset": 2, "suit": "S2" },
+     "jokerEligible": true
+    },
+    {
+     "label": "X+3 ×4",
+     "size": 4,
+     "tile": { "kind": "num", "offset": 3, "suit": "S2" },
+     "jokerEligible": true
+    }
+   ],
+   "coachTag": "No flowers needed. Only the first pair is off-limits to jokers."
+  },
+  {
+   "id": "OD-01",
+   "section": "odd",
+   "name": "Odds Staircase",
+   "points": 25,
+   "concealed": false,
+   "suits": "1 suit",
+   "groups": [
+    {
+     "label": "11",
+     "size": 2,
+     "tile": { "kind": "num", "value": 1, "suit": "S1" },
+     "jokerEligible": false
+    },
+    {
+     "label": "333",
+     "size": 3,
+     "tile": { "kind": "num", "value": 3, "suit": "S1" },
+     "jokerEligible": true
+    },
+    {
+     "label": "5555",
+     "size": 4,
+     "tile": { "kind": "num", "value": 5, "suit": "S1" },
+     "jokerEligible": true
+    },
+    {
+     "label": "777",
+     "size": 3,
+     "tile": { "kind": "num", "value": 7, "suit": "S1" },
+     "jokerEligible": true
+    },
+    {
+     "label": "99",
+     "size": 2,
+     "tile": { "kind": "num", "value": 9, "suit": "S1" },
+     "jokerEligible": false
+    }
+   ],
+   "coachTag": "Collect the 1 and 9 pairs early. The middle can lean on jokers."
+  },
+  {
+   "id": "OD-02",
+   "section": "odd",
+   "name": "Odds, Three Suits",
+   "points": 30,
+   "concealed": false,
+   "suits": "3 suits",
+   "groups": [
+    {
+     "label": "1111",
+     "size": 4,
+     "tile": { "kind": "num", "value": 1, "suit": "S1" },
+     "jokerEligible": true
+    },
+    {
+     "label": "33",
+     "size": 2,
+     "tile": { "kind": "num", "value": 3, "suit": "S2" },
+     "jokerEligible": false
+    },
+    {
+     "label": "555",
+     "size": 3,
+     "tile": { "kind": "num", "value": 5, "suit": "S2" },
+     "jokerEligible": true
+    },
+    {
+     "label": "77",
+     "size": 2,
+     "tile": { "kind": "num", "value": 7, "suit": "S3" },
+     "jokerEligible": false
+    },
+    {
+     "label": "999",
+     "size": 3,
+     "tile": { "kind": "num", "value": 9, "suit": "S3" },
+     "jokerEligible": true
+    }
+   ],
+   "coachTag": "Every suit has a job here. Check which suit fits each number."
+  },
+  {
+   "id": "WD-01",
+   "section": "honor",
+   "name": "Four Winds",
+   "points": 25,
+   "concealed": false,
+   "suits": "Winds only",
+   "groups": [
+    {
+     "label": "NNNN",
+     "size": 4,
+     "tile": { "kind": "wind", "which": "N" },
+     "jokerEligible": true
+    },
+    {
+     "label": "EEE",
+     "size": 3,
+     "tile": { "kind": "wind", "which": "E" },
+     "jokerEligible": true
+    },
+    {
+     "label": "WWWW",
+     "size": 4,
+     "tile": { "kind": "wind", "which": "W" },
+     "jokerEligible": true
+    },
+    {
+     "label": "SSS",
+     "size": 3,
+     "tile": { "kind": "wind", "which": "S" },
+     "jokerEligible": true
+    }
+   ],
+   "coachTag": "All joker-friendly and no pairs. Winds often come around in the Charleston."
+  },
+  {
+   "id": "WD-02",
+   "section": "honor",
+   "name": "Dragons & Compass",
+   "points": 30,
+   "concealed": false,
+   "suits": "Dragons + one of each Wind",
+   "groups": [
+    {
+     "label": "RRR",
+     "size": 3,
+     "tile": { "kind": "dragon", "which": "red" },
+     "jokerEligible": true
+    },
+    {
+     "label": "GGG",
+     "size": 3,
+     "tile": { "kind": "dragon", "which": "green" },
+     "jokerEligible": true
+    },
+    {
+     "label": "0000",
+     "size": 4,
+     "tile": { "kind": "dragon", "which": "soap" },
+     "jokerEligible": true
+    },
+    {
+     "label": "NEWS",
+     "size": 4,
+     "tiles": [
+      { "kind": "wind", "which": "N" },
+      { "kind": "wind", "which": "E" },
+      { "kind": "wind", "which": "W" },
+      { "kind": "wind", "which": "S" }
+     ],
+     "jokerEligible": false
+    }
+   ],
+   "coachTag": "Single winds can't be jokers or called, so hold them early."
+  },
+  {
+   "id": "TN-01",
+   "section": "three",
+   "name": "369 Kongs",
+   "points": 25,
+   "concealed": false,
+   "suits": "2 suits",
+   "groups": [
+    {
+     "label": "FF",
+     "size": 2,
+     "tile": { "kind": "flower" },
+     "jokerEligible": false
+    },
+    {
+     "label": "3333",
+     "size": 4,
+     "tile": { "kind": "num", "value": 3, "suit": "S1" },
+     "jokerEligible": true
+    },
+    {
+     "label": "6666",
+     "size": 4,
+     "tile": { "kind": "num", "value": 6, "suit": "S1" },
+     "jokerEligible": true
+    },
+    {
+     "label": "9999",
+     "size": 4,
+     "tile": { "kind": "num", "value": 9, "suit": "S2" },
+     "jokerEligible": true
+    }
+   ],
+   "coachTag": "Three kongs that all welcome jokers."
+  },
+  {
+   "id": "TN-02",
+   "section": "three",
+   "name": "369 with Matching Dragon",
+   "points": 30,
+   "concealed": false,
+   "suits": "3 suits + matching Dragon",
+   "groups": [
+    {
+     "label": "333",
+     "size": 3,
+     "tile": { "kind": "num", "value": 3, "suit": "S1" },
+     "jokerEligible": true
+    },
+    {
+     "label": "666",
+     "size": 3,
+     "tile": { "kind": "num", "value": 6, "suit": "S2" },
+     "jokerEligible": true
+    },
+    {
+     "label": "9999",
+     "size": 4,
+     "tile": { "kind": "num", "value": 9, "suit": "S3" },
+     "jokerEligible": true
+    },
+    {
+     "label": "DDDD",
+     "size": 4,
+     "tile": { "kind": "dragon", "which": "match", "suit": "S3" },
+     "jokerEligible": true
+    }
+   ],
+   "coachTag": "The Dragon must match the 9s: Green with Bams, Red with Craks, Soap with Dots."
+  },
+  {
+   "id": "SP-01",
+   "section": "pairs",
+   "name": "Seven Pairs, Evens",
+   "points": 50,
+   "concealed": true,
+   "suits": "1 suit + Dragons",
+   "groups": [
+    {
+     "label": "FF",
+     "size": 2,
+     "tile": { "kind": "flower" },
+     "jokerEligible": false
+    },
+    {
+     "label": "22",
+     "size": 2,
+     "tile": { "kind": "num", "value": 2, "suit": "S1" },
+     "jokerEligible": false
+    },
+    {
+     "label": "44",
+     "size": 2,
+     "tile": { "kind": "num", "value": 4, "suit": "S1" },
+     "jokerEligible": false
+    },
+    {
+     "label": "66",
+     "size": 2,
+     "tile": { "kind": "num", "value": 6, "suit": "S1" },
+     "jokerEligible": false
+    },
+    {
+     "label": "88",
+     "size": 2,
+     "tile": { "kind": "num", "value": 8, "suit": "S1" },
+     "jokerEligible": false
+    },
+    {
+     "label": "RR",
+     "size": 2,
+     "tile": { "kind": "dragon", "which": "red" },
+     "jokerEligible": false
+    },
+    {
+     "label": "GG",
+     "size": 2,
+     "tile": { "kind": "dragon", "which": "green" },
+     "jokerEligible": false
+    }
+   ],
+   "coachTag": "No jokers anywhere, and nothing can be called until the winning tile."
+  },
+  {
+   "id": "SP-02",
+   "section": "pairs",
+   "name": "Odd Pairs & Compass",
+   "points": 50,
+   "concealed": true,
+   "suits": "2 suits + one of each Wind",
+   "groups": [
+    {
+     "label": "11",
+     "size": 2,
+     "tile": { "kind": "num", "value": 1, "suit": "S1" },
+     "jokerEligible": false
+    },
+    {
+     "label": "33",
+     "size": 2,
+     "tile": { "kind": "num", "value": 3, "suit": "S1" },
+     "jokerEligible": false
+    },
+    {
+     "label": "55",
+     "size": 2,
+     "tile": { "kind": "num", "value": 5, "suit": "S1" },
+     "jokerEligible": false
+    },
+    {
+     "label": "77",
+     "size": 2,
+     "tile": { "kind": "num", "value": 7, "suit": "S2" },
+     "jokerEligible": false
+    },
+    {
+     "label": "99",
+     "size": 2,
+     "tile": { "kind": "num", "value": 9, "suit": "S2" },
+     "jokerEligible": false
+    },
+    {
+     "label": "NEWS",
+     "size": 4,
+     "tiles": [
+      { "kind": "wind", "which": "N" },
+      { "kind": "wind", "which": "E" },
+      { "kind": "wind", "which": "W" },
+      { "kind": "wind", "which": "S" }
+     ],
+     "jokerEligible": false
+    }
+   ],
+   "coachTag": "All pairs and singles. If a tile you need disappears, switch hands quickly."
+  }
+ ]
+}

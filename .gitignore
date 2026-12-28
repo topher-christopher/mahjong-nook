@@ -1,0 +1,6 @@
+node_modules
+dist
+dist-tester
+.DS_Store
+*.local
+__pycache__/

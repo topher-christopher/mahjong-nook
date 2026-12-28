@@ -1,0 +1,40 @@
+{
+  "name": "mahjong-nook",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=16.14"
+  },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsc --noEmit && vite build && node tools/check_release.mjs",
+    "build:tester": "tsc --noEmit && vite build --mode tester --outDir dist-tester",
+    "preview": "vite preview --host",
+    "check": "npm run test && npm run build"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^5.7.8",
+    "@types/node": "^16.18.126",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.6.3",
+    "vite": "^4.5.14",
+    "vite-plugin-pwa": "^0.20.5",
+    "vitest": "^0.34.6",
+    "workbox-build": "^7.3.0",
+    "workbox-window": "^7.3.0"
+  },
+  "dependencies": {
+    "@capacitor-community/app-icon": "^4.1.1",
+    "@capacitor/core": "^5.7.8",
+    "@fontsource-variable/fraunces": "^6.0.1",
+    "@fontsource/atkinson-hyperlegible": "^6.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.0.3"
+  }
+}

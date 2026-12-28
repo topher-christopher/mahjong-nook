@@ -1,0 +1,24 @@
+{
+ "name": "Mahjong Nook",
+ "short_name": "Mahjong Nook",
+ "description": "Learn American Mahjong with a cozy coach who explains why.",
+ "id": "/",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#f6eedc",
+ "theme_color": "#f6eedc",
+ "icons": [
+  {
+   "src": "icons/owl-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/owl-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
