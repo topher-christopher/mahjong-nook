@@ -3,6 +3,7 @@
 ## Build & Stack
 - React 19, TypeScript 5.6, Vite 4.5, Zustand, Vitest, `vite-plugin-pwa`, Capacitor 5. Pinned for Node 16.
 - `npm run dev` (tester tools on), `npm run build` (release, tester tools stripped and verified), `npm run build:tester`.
+- GitHub Pages: `.github/workflows/deploy-pages.yml` tests, builds and publishes `main` to https://topher-christopher.github.io/mahjong-nook/
 
 ## Latest Build
 - 18-hand Core Patterns card with a validator that expands all 206 concrete lines (`src/engine/card.test.ts`).

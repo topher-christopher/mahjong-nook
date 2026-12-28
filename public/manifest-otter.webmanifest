@@ -2,7 +2,7 @@
  "name": "Mahjong Nook",
  "short_name": "Mahjong Nook",
  "description": "Learn American Mahjong with a cozy coach who explains why.",
- "id": "/",
+ "id": "mahjong-nook",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
