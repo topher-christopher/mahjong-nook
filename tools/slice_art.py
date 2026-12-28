@@ -101,6 +101,12 @@ def icons(coach):
     im = Image.open(SRC / f'{coach}_icon.jpg').convert('RGB')
     for px in (512, 192, 180, 48):
         im.resize((px, px), Image.LANCZOS).save(ROOT / f'public/icons/{coach}-{px}.png', optimize=True)
+    # Android crops these to a circle or squircle and only promises to show the middle 80%.
+    # Mirroring the plain background outwards keeps ears and tile corners inside that.
+    pad = round(im.width * .06)
+    wide = Image.fromarray(np.pad(np.asarray(im), ((pad, pad), (pad, pad), (0, 0)), 'reflect'))
+    for px in (512, 192):
+        wide.resize((px, px), Image.LANCZOS).save(ROOT / f'public/icons/{coach}-maskable-{px}.png', optimize=True)
     d = ROOT / 'art/app-icons'
     d.mkdir(exist_ok=True)
     im.resize((1024, 1024), Image.LANCZOS).save(d / f'{coach}_icon_1024.png', optimize=True)
