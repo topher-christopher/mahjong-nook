@@ -21,7 +21,7 @@ export function CheckInScreen() {
     const skills = Object.keys(SKILLS) as Skill[]
     const weakest = [...skills].sort((a, b) => saved.skills[a] - saved.skills[b])[0]
     return (
-      <Page title="Weekly Check-In" back="">
+      <Page title="Weekly Check-In" back="learn/practice">
         <div className="felt result"><p>This week</p><strong>{saved.accuracy}%</strong><p>{prev ? `${prev.accuracy}% last time` : 'Your starting point'}</p></div>
         <section className="panel">{skills.map((k) => <Meter key={k} label={SKILLS[k].name} value={saved.skills[k]} was={prev?.skills[k]} />)}</section>
         <CoachSays pose={poseForScore(saved.accuracy)}><p>{saved.skills[weakest] === 100 ? 'A clean sheet in every skill. Wonderful!' : `Next focus: ${SKILLS[weakest].name}. ${SKILLS[weakest].tip}.`}</p></CoachSays>
@@ -29,10 +29,10 @@ export function CheckInScreen() {
       </Page>
     )
   }
-  if (!free) return <Page title="Weekly Check-In" back=""><p>You have your starting point. New check-ins each week are part of the full unlock.</p><Paywall reason="See your progress move week by week, skill by skill." onClose={() => go('')} /></Page>
+  if (!free) return <Page title="Weekly Check-In" back="learn/practice"><p>You have your starting point. New check-ins each week are part of the full unlock.</p><Paywall reason="See your progress move week by week, skill by skill." onClose={() => go('learn/practice')} /></Page>
   const i = scores.length
   return (
-    <Page title="Weekly Check-In" back="">
+    <Page title="Weekly Check-In" back="learn/practice">
       <progress max={list.length} value={i + 1} aria-label={`Question ${i + 1} of ${list.length}`} />
       <ChallengeView key={i} c={list[i]} next={i + 1 === list.length ? 'See results' : 'Next question'} onDone={(v) => {
         const all = [...scores, v.accuracy]

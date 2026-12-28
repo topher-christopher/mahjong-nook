@@ -8,14 +8,15 @@ import {
 import { CARD, handById, lineByKey } from '../engine/card'
 import type { Challenge } from '../engine/challenge'
 import { GOALS_AFTER, goalStatus, recordHand, stretchOffer, winCount } from '../engine/goals'
-import { awayText, callLabel, lineName } from '../engine/judge'
+import { awayText, callLabel, groupName, lineName } from '../engine/judge'
 import { BLANK, JOKER, listNames, sortTiles, tileName } from '../engine/tiles'
-import { play } from '../platform/sound'
+import { play, type Sound } from '../platform/sound'
 import { TESTER } from '../platform/tester'
 import { goalsReady, newlyUnlocked, reviewsLeft, todayKey, useStore } from '../store'
 import { ChallengeView } from '../ui/ChallengeView'
 import { CoachImg, CoachSays, Page, Sheet, TileFace, TileRow, Toggle, asset, go, markKinds, poseFor, poseForScore } from '../ui/kit'
 import { LineTiles } from '../ui/HandLine'
+import { NearHands, NeedList } from '../ui/NearHands'
 import { Rack } from '../ui/Rack'
 import { Paywall } from '../ui/Sheets'
 import { Discards, exposureKinds } from '../ui/TableInfo'
@@ -33,19 +34,18 @@ function Setup() {
   const deal = () => {
     const game = newGame({ seed: `${Date.now()}-${s.handNo}`, difficulty: s.settings.difficulty, blanks: s.settings.blanks })
     const offer = ready && s.settings.goals ? stretchOffer(publicView(game), s, game.seed, TESTER && s.tester.goals) : null
-    s.set({ game: { ...game, offer }, handNo: s.handNo + 1 }); useStore.setState({ history: [] }); play('slide', s.settings.sound); go('table')
+    s.set({ game: { ...game, offer }, handNo: s.handNo + 1 }); useStore.setState({ history: [] }); play('roll', s.settings.sound); go('table')
   }
   const levels: [Difficulty, string, string][] = [['easy', 'Easy', 'Relaxed players who miss things'], ['medium', 'Medium', 'Solid players with the odd slip'], ['hard', 'Hard', 'They always find their best move']]
   return (
     <Page title="Free Play">
-      <CoachSays pose="welcome"><p>A full hand against three opponents. They follow the same rules you do and never see your tiles.</p></CoachSays>
+      <CoachSays pose="welcome"><p>This is the real game: a full hand against three opponents. They follow the same rules you do and never see your tiles.</p></CoachSays>
       {s.game && s.game.phase !== 'over' && <button className="btn" onClick={() => go('table')}>Resume your hand</button>}
       <div className="stack">{levels.map(([id, name, text]) => <button key={id} className="choice" aria-pressed={s.settings.difficulty === id} onClick={() => s.setting({ difficulty: id })}><b>{name}</b><small>{text}</small></button>)}</div>
-      <section className="panel"><Toggle label="Training wheels" on={s.settings.wheels} set={(v) => s.setting({ wheels: v })} /><Toggle label="House blanks (6)" on={s.settings.blanks > 0} set={(v) => s.setting({ blanks: v ? 6 : 0 })} />
-        <p className="fine">Blanks are an optional house rule. On your turn, trade one for any discard except a joker.</p>
-        {ready && <Toggle label="Suggest stretch goals" on={s.settings.goals} set={(v) => s.setting({ goals: v })} />}
-        <p className="fine">{ready ? "When your tiles suit it, I'll sometimes suggest a hand you haven't won yet. You can always say no." : `I'll start suggesting stretch goals after ${GOALS_AFTER} finished hands. You've finished ${s.hands.played}.`} To choose your own goal, open the Card during a hand.</p></section>
       <button className={`btn ${s.game && s.game.phase !== 'over' ? 'alt' : ''}`} onClick={deal}>Deal a new hand</button>
+      <section className="panel"><Toggle label="Tips during a hand" note="The coach's advice and your closest hands" on={s.settings.wheels} set={(v) => s.setting({ wheels: v })} /><Toggle label="Sounds" note="Soft piano notes as you play" on={s.settings.sound} set={(v) => { s.setting({ sound: v }); play('chord', v) }} /><Toggle label="House blanks" note="An optional rule: six extra tiles. On your turn, trade one for any discard except a joker" on={s.settings.blanks > 0} set={(v) => s.setting({ blanks: v ? 6 : 0 })} />
+        {ready && <Toggle label="Suggest stretch goals" on={s.settings.goals} set={(v) => s.setting({ goals: v })} />}
+        <p className="fine">{ready ? "When your tiles suit it, I'll sometimes suggest a hand you haven't won yet. You can always say no." : `I'll start suggesting stretch goals after ${GOALS_AFTER} finished hands. You've finished ${s.hands.played}.`} To choose your own goal, tap Details or Card during a hand.</p></section>
       <p className="quiet center">{s.hands.played} hands finished, {s.hands.won} won</p>
       <button className="link center" onClick={() => go('card')}>{winCount(s.wins)} of {CARD.hands.length} card hands won</button>
     </Page>
@@ -57,7 +57,7 @@ function TableScreen({ g }: { g: GameState }) {
   const { wheels, sound } = s.settings
   const [picked, setPicked] = useState<number[]>([])
   const [blind, setBlind] = useState(0)
-  const [sheet, setSheet] = useState<'card' | 'blank' | null>(null)
+  const [sheet, setSheet] = useState<'card' | 'need' | 'blank' | null>(null)
   const [hint, setHint] = useState(false)
   const [review, setReview] = useState(false)
   const [wall, setWall] = useState(false)
@@ -71,21 +71,21 @@ function TableScreen({ g }: { g: GameState }) {
       s.set({ hands, wins, tried, counted })
       const u = newlyUnlocked(before, useStore.getState())
       if (u) setUnlocked(u)
-      play('chime', sound)
+      play('chord', sound)
     }
   }
   /** Runs one of your moves and remembers the state before it for Undo. */
-  const act = (f: () => GameState, noise: 'clack' | 'slide' = 'clack') => {
+  const act = (f: () => GameState, noise: Sound = 'note') => {
     const next = f()
     useStore.setState((st) => ({ history: [...st.history.slice(-59), g] }))
     setPicked([]); setBlind(0); setHint(false); play(noise, sound); put(next)
   }
   const undo = () => { const last = s.history[s.history.length - 1]; if (!last) return; useStore.setState({ history: s.history.slice(0, -1) }); setPicked([]); setHint(false); s.set({ game: { ...last, goal: g.goal, offer: g.goal ? null : last.offer } }) }
-  const setGoal = (id: string | null) => { setHint(false); play('clack', sound); s.pickGoal(id) }
+  const setGoal = (id: string | null) => { setHint(false); play('note', sound); s.pickGoal(id) }
 
   useEffect(() => {
     if (waitingOnYou(g)) return
-    const t = setTimeout(() => { const n = advance(g); if (n.discards.length > g.discards.length) play('clack', sound); put(n) }, g.phase === 'draw' ? 260 : 620)
+    const t = setTimeout(() => { const n = advance(g); if (n.discards.length > g.discards.length) play('soft', sound); put(n) }, g.phase === 'draw' ? 260 : 620)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g])
@@ -102,7 +102,12 @@ function TableScreen({ g }: { g: GameState }) {
   const status = useMemo(() => (g.phase === 'over' ? null : goalStatus(view, g.goal)), [view, g.goal, g.phase])
   const calls = useMemo(() => (g.phase === 'claim' && g.claim?.options.length ? rankCalls(view, g.claim.discard.tile.k, goal) : []), [g, view, goal])
   const anyCalls = useMemo(() => (goal && calls.length ? rankCalls(view, g.claim!.discard.tile.k) : calls), [goal, calls, view, g])
-  const targets = useMemo(() => (wheels && !goal && !g.offer && (yours || g.phase === 'charleston' || g.phase === 'claim') ? suggest(view, 3) : []), [wheels, yours, g, view, goal])
+  /** Your goal first, then your closest hands. Shown on every turn so nothing jumps around while you read. */
+  const near = useMemo(() => {
+    if (!wheels || g.offer || g.phase === 'over') return []
+    const close = suggest(view, 3), aim = status?.best
+    return aim ? [aim, ...close.filter((e) => e.line.hand.id !== aim.line.hand.id)].slice(0, 3) : close
+  }, [wheels, view, g.offer, g.phase, status])
   const tip = useMemo(() => {
     if (!hint) return null
     if (g.phase === 'charleston') { const m = rankPasses(view, 3, new Table(view, undefined, goal))[0].move; return { kinds: m, text: `Try passing ${listNames(m)}.` } }
@@ -115,7 +120,7 @@ function TableScreen({ g }: { g: GameState }) {
   const tap = (id: number) => {
     const t = rack.find((x) => x.id === id)!
     if (!want || (g.phase !== 'discard' && !canPass(t.k))) return
-    play('clack', sound)
+    play('note', sound)
     setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : want === 1 ? [id] : [...p, id].slice(-want)))
   }
   const marks = tip ? markKinds(rack.map((t) => t.k), [[tip.kinds, 'best']]) : rack.map((t) => (g.received.includes(t.id) || g.drawn === t.id ? 'new' as const : undefined))
@@ -129,7 +134,7 @@ function TableScreen({ g }: { g: GameState }) {
   }
 
   return (
-    <main className="table">
+    <main className={`table ${g.discards.length > 20 ? 'late' : ''}`}>
       <img className="side-art tea" src={asset('table/teacup.webp')} alt="" /><img className="side-art leaf" src={asset('table/eucalyptus.webp')} alt="" />
       <header className="tbar"><button className="link" onClick={() => go('play')}>Leave</button><span>{g.wall.length} tiles in the wall</span><button className="link" onClick={() => setSheet('card')}>Card</button></header>
       <div className="mat">
@@ -154,24 +159,25 @@ function TableScreen({ g }: { g: GameState }) {
               <p className="answers"><button className="link" onClick={() => setGoal(g.offer!.hand)}>Try it</button><button className="link" onClick={() => setGoal(null)}>Not now</button></p>
             </div>}
             {status && <div className="stretch">
-              <p>{status.best ? <><b>Goal:</b> {lineName(status.best)}, {awayText(status.best.need)}.</> : `${status.name} can't be finished now, so I'm back to coaching your closest hand.`}{status.pick && (status.behind > 0 || !status.best) && <> <b>Coach's pick:</b> {lineName(status.pick)}, {awayText(status.pick.need)}.{status.behind >= 3 ? ` That's ${status.behind} tiles closer, so it's a good time to switch.` : ''}</>}</p>
+              <p>{status.best ? !near.length && <><b>Goal:</b> {lineName(status.best)}, {awayText(status.best.need)}.</> : `${status.name} can't be finished now, so I'm back to coaching your closest hand.`}{status.pick && (status.behind > 0 || !status.best) && <> <b>Coach's pick:</b> {lineName(status.pick)}, {awayText(status.pick.need)}.{status.behind >= 3 ? ` That's ${status.behind} tiles closer, so it's a good time to switch.` : ''}</>}</p>
               <p className="answers">{status.pick && (status.behind > 0 || !status.best) && <button className="link" onClick={() => setGoal(status.pick!.line.hand.id)}>Switch</button>}<button className="link" onClick={() => setGoal(null)}>{status.best ? 'Drop goal' : 'OK'}</button></p>
             </div>}
             {g.result?.seat === YOU && g.result.line && <p className="tip">{g.goal === g.result.line.hand.id ? 'You made your stretch goal! ' : ''}{s.wins[g.result.line.hand.id] === 1 ? `First win with ${g.result.line.hand.name}. ` : ''}{winCount(s.wins)} of {CARD.hands.length} card hands won.</p>}
-            {targets.length > 0 && <p className="targets">{targets.map((t) => <span key={t.line.key}>{lineName(t)}: {awayText(t.need)}</span>)}</p>}
           </div>
         </div>
+
+        {near.length > 0 && <NearHands hands={goal ? near.slice(0, 1) : near} goal={goal} view={view} onOpen={() => setSheet('need')} />}
 
         <div className="actions">
           {g.phase === 'charleston' && <>
             {step.blind && <fieldset className="seg"><legend>Blind</legend>{[0, 1, 2, 3].map((n) => <button key={n} type="button" aria-pressed={blind === n} onClick={() => { setBlind(n); setPicked((p) => p.slice(0, 3 - n)) }}>{n}</button>)}</fieldset>}
-            <button className="btn" disabled={picked.length !== want} onClick={() => act(() => passTiles(g, picked, blind), 'slide')}>{step.name}: pass {picked.length + blind} of 3</button></>}
+            <button className="btn" disabled={picked.length !== want} onClick={() => act(() => passTiles(g, picked, blind), 'roll')}>{step.name}: pass {picked.length + blind} of 3</button></>}
           {g.phase === 'vote' && <><button className="btn" onClick={() => act(() => voteSecond(g, true))}>Second Charleston</button><button className="btn alt" onClick={() => act(() => voteSecond(g, false))}>Stop here</button></>}
-          {g.phase === 'courtesy' && <button className="btn" onClick={() => act(() => courtesy(g, picked), 'slide')}>{picked.length ? `Offer ${picked.length} across` : 'Skip the courtesy pass'}</button>}
+          {g.phase === 'courtesy' && <button className="btn" onClick={() => act(() => courtesy(g, picked), 'roll')}>{picked.length ? `Offer ${picked.length} across` : 'Skip the courtesy pass'}</button>}
           {g.phase === 'claim' && g.claim && <>
             <span className="offer"><TileFace k={g.claim.discard.tile.k} mark="new" /></span>
             {g.claim.canWin && <button className="btn" onClick={() => act(() => declareMahjong(g))}>Mahjong!</button>}
-            {g.claim.options.map((option) => { const same = (c: typeof calls[number]) => c.move.type === 'call' && c.move.option.size === option.size; const r = calls.find(same); return <button key={option.size} className="btn alt" onClick={() => act(() => answerClaim(g, { type: 'call', option }))}>{callLabel({ type: 'call', option }, g.claim!.discard.tile.k)}<small>{r?.pos.best ? `${awayText(r.pos.best.need)} after${option.jokers ? `, uses ${option.jokers} joker${option.jokers > 1 ? 's' : ''}` : ''}` : anyCalls.find(same)?.pos.best ? 'Gives up your goal' : 'Dead hand'}</small></button> })}
+            {g.claim.options.map((option) => { const same = (c: typeof calls[number]) => c.move.type === 'call' && c.move.option.size === option.size; const r = calls.find(same); return <button key={option.size} className="btn alt" title={callLabel({ type: 'call', option }, g.claim!.discard.tile.k)} onClick={() => act(() => answerClaim(g, { type: 'call', option }))}>{`Call a ${groupName(option.size)}`}<small>{r?.pos.best ? `${awayText(r.pos.best.need)} after${option.jokers ? `, uses ${option.jokers} joker${option.jokers > 1 ? 's' : ''}` : ''}` : anyCalls.find(same)?.pos.best ? 'Gives up your goal' : 'Dead hand'}</small></button> })}
             <button className="btn alt" onClick={() => act(() => answerClaim(g, { type: 'pass' }))}>Let it go</button></>}
           {yours && <>
             {win && <button className="btn" onClick={() => act(() => declareMahjong(g))}>Mahjong!</button>}
@@ -188,6 +194,7 @@ function TableScreen({ g }: { g: GameState }) {
       </div>
 
       {sheet === 'card' && <Sheet title="Practice Card" onClose={() => setSheet(null)}><p className="fine">{CARD.disclaimer}</p><CardList view={g.phase === 'over' ? null : view} goal={goal} onGoal={g.phase === 'over' ? undefined : (hand) => { setGoal(hand); if (hand) setSheet(null) }} /></Sheet>}
+      {sheet === 'need' && <Sheet title="What you need" onClose={() => setSheet(null)}><NeedList hands={near} view={view} goal={goal} onGoal={(hand) => { setGoal(hand); setSheet(null) }} /><button className="btn alt" onClick={() => setSheet('card')}>See all {CARD.hands.length} hands</button></Sheet>}
       {sheet === 'blank' && <Sheet title="Trade a Blank" onClose={() => setSheet(null)}><p>Choose any discard to take. Jokers can't be taken.</p><Discards kinds={g.discards.filter((d) => d.tile.k !== JOKER && d.tile.k !== BLANK).map((d) => ({ k: d.tile.k, id: d.tile.id }))} onPick={(id) => { act(() => tradeBlank(g, id)); setSheet(null) }} /></Sheet>}
       {wall && <Paywall reason="You've used today's free review. The full unlock reviews every hand you play." onClose={() => setWall(false)} />}
       {unlocked && <UnlockSheet coach={unlocked} onClose={() => setUnlocked(null)} />}

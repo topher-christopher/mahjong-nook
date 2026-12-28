@@ -265,6 +265,27 @@ export function usedTiles(line: Line, rack: number[]): number[] {
   return used
 }
 
+/** For each tile of a line: you have it, a joker of yours covers it, or you still need it. */
+export type Slot = 'have' | 'joker' | 'need'
+export function fillLine(line: Line, view: PublicView): Slot[][] {
+  const rack = countKinds(view.rack)
+  const down = [...view.exposures[view.seat]]
+  const out: Slot[][] = line.groups.map((g) => g.kinds.map(() => 'need'))
+  const exposed = line.groups.map((g, i) => {
+    const at = g.joker ? down.findIndex((e) => e.k === g.kinds[0] && e.size === g.kinds.length) : -1
+    if (at < 0) return false
+    const [e] = down.splice(at, 1)
+    out[i] = g.kinds.map((_, j) => (j < e.size - e.jokers ? 'have' : 'joker'))
+    return true
+  })
+  // Same order as evalLine: pairs and singles take your real tiles first, then the bigger groups, then jokers.
+  const fill = (joker: boolean, slot: Slot, of: (k: Kind) => Kind) => line.groups.forEach((g, i) => {
+    if (g.joker === joker && !exposed[i]) g.kinds.forEach((k, j) => { if (out[i][j] === 'need' && rack[of(k)] > 0) { rack[of(k)]--; out[i][j] = slot } })
+  })
+  fill(false, 'have', (k) => k); fill(true, 'have', (k) => k); fill(true, 'joker', () => JOKER)
+  return out
+}
+
 export function distinctHands(lines: LineEval[], n: number): LineEval[] {
   const out: LineEval[] = []
   for (const e of lines) {

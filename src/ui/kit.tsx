@@ -82,6 +82,10 @@ export function Meter({ label, value, was }: { label: string; value: number | nu
     </div>
   )
 }
-export function Toggle({ label, on, set }: { label: string; on: boolean; set: (v: boolean) => void }) {
-  return <label className="toggle"><span>{label}</span><input type="checkbox" role="switch" checked={on} onChange={(e) => set(e.target.checked)} /></label>
+/** Two views of one tab. */
+export function Segments({ label, at, options }: { label: string; at: string; options: [to: string, name: string][] }) {
+  return <nav className="segs" aria-label={label}>{options.map(([to, name]) => <button key={to} aria-current={at === to ? 'page' : undefined} onClick={() => go(to)}>{name}</button>)}</nav>
+}
+export function Toggle({ label, note, on, set }: { label: string; note?: string; on: boolean; set: (v: boolean) => void }) {
+  return <label className="toggle"><span>{label}{note && <small>{note}</small>}</span><input type="checkbox" role="switch" checked={on} onChange={(e) => set(e.target.checked)} /></label>
 }

@@ -14,6 +14,8 @@ export interface Settings { wheels: boolean; labels: boolean; shorthand: boolean
 
 interface Saved {
   coach: CoachId; pro: boolean
+  /** Said "I already know how to play", so Home skips the basics. */
+  knows: boolean
   daily: Record<string, DailyResult>; drills: Record<string, number>; lessons: Record<string, boolean>; checkins: Record<string, CheckInResult>
   hands: { played: number; won: number }; reviews: { day: string; used: number }; handNo: number
   /** Free Play wins and accepted stretch goals, by card hand id. */
@@ -31,7 +33,7 @@ interface Actions {
   pickGoal: (hand: string | null) => void
 }
 const fresh: Saved = {
-  coach: 'magoo', pro: false, daily: {}, drills: {}, lessons: {}, checkins: {}, hands: { played: 0, won: 0 }, reviews: { day: '', used: 0 }, handNo: 1, wins: {}, tried: {}, counted: { seed: '', won: false },
+  coach: 'magoo', pro: false, knows: false, daily: {}, drills: {}, lessons: {}, checkins: {}, hands: { played: 0, won: 0 }, reviews: { day: '', used: 0 }, handNo: 1, wins: {}, tried: {}, counted: { seed: '', won: false },
   settings: { wheels: true, labels: true, shorthand: false, sound: true, blanks: 0, difficulty: 'easy', goals: true }, game: null, tester: { pro: false, coaches: false, goals: false, dayOffset: 0 },
 }
 export const useStore = create<Saved & Actions>()(persist((set) => ({

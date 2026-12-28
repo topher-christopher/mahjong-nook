@@ -3,7 +3,7 @@ import { describeLine, handById, type Line } from './card'
 import { FLOWER, JOKER, copiesOf, countKinds, joinWords, listNames, plural, tileName, type Kind } from './tiles'
 import {
   Table, WEIGHTS, accuracyOf, afterSwap, deltaOf, distinctHands, gradeFor, jokerSwaps, liveGoal, lookGain, passKey, rankCalls, rankDiscards, rankPasses, usedTiles,
-  type CallMove, type Grade, type LineEval, type Position, type PublicView,
+  type CallMove, type Grade, type LineEval, type Position, type PublicView, type Slot,
 } from './coach_scorer'
 
 export interface Verdict {
@@ -30,6 +30,11 @@ export interface Verdict {
 
 export const lineName = (e: { line: Line }) => describeLine(e.line)
 export const awayText = (n: number) => (n === 0 ? 'Mahjong' : `${n} away`)
+/** What a line still needs, split by whether a joker may stand in. */
+export function needText(line: Line, slots: Slot[][]): { real: string; any: string } {
+  const left = (joker: boolean) => listNames(line.groups.flatMap((g, i) => (g.joker === joker ? g.kinds.filter((_, j) => slots[i][j] === 'need') : [])).sort((a, b) => a - b))
+  return { real: left(false), any: left(true) }
+}
 /** Distinct hands within two tiles of your best one. */
 export const inReach = (pos: Position) => distinctHands(pos.lines, 18).filter((e) => e.need <= (pos.best?.need ?? 0) + 2)
 const jokerGroups = (e: LineEval) => e.line.flexible.length

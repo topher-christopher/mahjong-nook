@@ -51,7 +51,7 @@ export function DailyScreen() {
       <ChallengeView key={i} c={daily.steps[i]} next={i + 1 === daily.steps.length ? 'See my score' : 'Continue with the coach’s line'} onDone={(v) => {
         const next = [...list, v]
         setList(next)
-        if (next.length === daily.steps.length && !saved) { s.set({ daily: { ...s.daily, [key]: tally(next) } }); play('chime', s.settings.sound) }
+        if (next.length === daily.steps.length && !saved) { s.set({ daily: { ...s.daily, [key]: tally(next) } }); play('chord', s.settings.sound) }
       }} />
     </Page>
   )

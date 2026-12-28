@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DRILLS, LESSONS, RAW_DRILLS } from './content'
+import { DRILLS, FREE_LESSONS, LESSONS, RAW_DRILLS, basicsLeft, nextUp } from './content'
 import { judge } from './challenge'
 import { rankBlind, rankCalls, rankDiscards, rankPasses, winningLine, Table } from './coach_scorer'
 import { legalTable } from './generate'
@@ -69,5 +69,31 @@ describe('lessons', () => {
       if ('ask' in s) expect(s.options.filter((o) => o.correct)).toHaveLength(1)
       else if (s.hand) expect(handById(s.hand)).toBeTruthy()
     }
+  })
+})
+
+describe('what Home suggests', () => {
+  const none = { lessons: {}, drills: {}, checkins: {} }
+  const did = (n: number) => Object.fromEntries(LESSONS.slice(0, n).map((l) => [l.id, true]))
+  const drilled = (free: boolean) => Object.fromEntries(DRILLS.filter((d) => d.free || !free).map((d) => [d.id, 80]))
+  it('starts a new player on the first lesson and stops after the free ones', () => {
+    expect(basicsLeft(none)).toMatchObject({ number: 1, lesson: { id: LESSONS[0].id } })
+    expect(basicsLeft({ ...none, lessons: did(2) })?.number).toBe(3)
+    expect(basicsLeft({ ...none, lessons: did(FREE_LESSONS) })).toBeNull()
+  })
+  it('never sends a free player to something locked', () => {
+    expect(nextUp({ ...none, lessons: did(1) }, false, 'w1').to).toBe(`lesson/${LESSONS[1].id}`)
+    const p = { ...none, lessons: did(FREE_LESSONS) }
+    expect(nextUp(p, false, 'w1').to).toBe('checkin')
+    const later = nextUp({ ...p, checkins: { w0: {} } }, false, 'w1')
+    expect(DRILLS.find((d) => later.to === `drill/${d.id}`)?.free).toBe(true)
+    expect(nextUp({ ...p, checkins: { w0: {} }, drills: drilled(true) }, false, 'w1').to).toBe('learn/practice')
+  })
+  it('walks a full player through lessons, the weekly check-in, then drills', () => {
+    expect(nextUp({ ...none, lessons: did(FREE_LESSONS) }, true, 'w1').to).toBe(`lesson/${LESSONS[FREE_LESSONS].id}`)
+    const p = { ...none, lessons: did(LESSONS.length) }
+    expect(nextUp({ ...p, checkins: { w0: {} } }, true, 'w1').to).toBe('checkin')
+    expect(nextUp({ ...p, checkins: { w1: {} } }, true, 'w1').to).toBe(`drill/${DRILLS[0].id}`)
+    expect(nextUp({ ...p, checkins: { w1: {} }, drills: drilled(false) }, true, 'w1').to).toBe('learn/practice')
   })
 })

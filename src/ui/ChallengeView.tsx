@@ -26,13 +26,13 @@ export function ChallengeView({ c, onDone, next = 'Continue', extra }: { c: Chal
   const need = c.type === 'pass' ? 3 - blind : c.type === 'discard' ? 1 : 0
   const answer = (a: Answer, index: number | null = null) => {
     const v = judge(c, a)
-    setChoice(index); setVerdict(v); play(v.accuracy >= 80 ? 'chime' : 'clack', sound)
+    setChoice(index); setVerdict(v); play(v.accuracy >= 80 ? 'chord' : 'note', sound)
   }
   const tap = (id: number) => {
     if (verdict || !need) return
     const t = tiles[id]
     if (c.type === 'pass' && !canPass(t.k)) return
-    play('clack', sound)
+    play('note', sound)
     setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : need === 1 ? [id] : [...p, id].slice(-need)))
   }
   const kindsPicked = picked.map((id) => tiles[id].k)

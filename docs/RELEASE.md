@@ -16,7 +16,7 @@ Still not painted: a tile back.
 2. Use a newer Node and upgrade Capacitor and `@capacitor-community/app-icon` together, then run `npx cap add ios` and `npx cap add android`.
 3. App icons: use `art/app-icons/magoo_icon_1024.png` as the primary icon, and register the other two as alternates named exactly `owl` and `otter`. Follow the plugin's iOS and Android setup steps, then test switching on real devices.
 4. Connect StoreKit and Play Billing in `src/platform/purchase.ts` as one non-consumable product, including Restore.
-5. Replace the synthesized sounds in `src/platform/sound.ts` with recordings you own or license.
+5. Listen to the piano sounds on real phones. They are made in code (`src/platform/sound.ts`), so there is nothing to license.
 
 ## Legal checks (ask a trademark and copyright lawyer)
 - The name "Magoo", in the app and in any marketing.

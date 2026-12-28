@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { LINES, lineTiles } from './card'
 import { JOKER, SOAP, parseTile as t, parseTiles as ts, tileCode } from './tiles'
-import { Table, afterCall, callOptions, gradeFor, isDead, jokerSwaps, passChoices, rankBlind, rankCalls, rankDiscards, rankPasses, winningLine, type Exposure, type PublicView } from './coach_scorer'
+import { needText } from './judge'
+import { makeRng } from './rng'
+import { Table, afterCall, callOptions, fillLine, gradeFor, isDead, jokerSwaps, passChoices, rankBlind, rankCalls, rankDiscards, rankPasses, winningLine, type Exposure, type PublicView } from './coach_scorer'
 
 export const view = (rack: string, o: { discards?: string; exposures?: Exposure[][] } = {}): PublicView => ({
   seat: 0, rack: ts(rack), discards: ts(o.discards ?? ''), exposures: o.exposures ?? [[], [], [], []], wallCount: 80,
@@ -16,6 +18,31 @@ describe('winning hands', () => {
       const real = kinds.map((k) => { const n = (seen.get(k) ?? 0) + 1; seen.set(k, n); return n > (k === t('F') ? 8 : 4) ? JOKER : k })
       expect(winningLine(real, []), l.key).not.toBeNull()
     }
+  })
+  it('shows exactly the tiles each hand still needs, for any rack and exposure', () => {
+    const rng = makeRng('slots')
+    const pick = <T,>(list: T[]) => list[Math.floor(rng() * list.length)]
+    let jokers = 0, exposed = 0
+    for (let n = 0; n < 150; n++) {
+      const group = pick(LINES.filter((l) => !l.hand.concealed)).flexible[0]
+      const mine: Exposure[] = n % 2 && group ? [{ k: group[0], size: group[1], jokers: Math.max(group[1] - 4, Math.floor(rng() * 2)) }] : []
+      const v: PublicView = { seat: 0, rack: Array.from({ length: 13 - (mine[0]?.size ?? 0) }, () => Math.floor(rng() * 36)), discards: [], exposures: [mine, [], [], []], wallCount: 80 }
+      const table = new Table(v)
+      for (const p of table.lines) {
+        const slots = fillLine(p.line, v).flat()
+        expect(slots.filter((x) => x === 'need').length, p.line.key).toBe(table.evalLine(p, table.rack, table.seen).need)
+        jokers += slots.filter((x) => x === 'joker').length; exposed += mine.length
+      }
+    }
+    expect(jokers).toBeGreaterThan(0); expect(exposed).toBeGreaterThan(0)
+  })
+  it('never covers a pair or single with a joker, and says so in words', () => {
+    const line = LINES.find((l) => l.naturals.length > 0 && l.flexible.length > 0)!
+    const v = view('J J J J J J J J')
+    const slots = fillLine(line, v)
+    line.groups.forEach((g, i) => { if (!g.joker) expect(slots[i]).not.toContain('joker') })
+    expect(needText(line, slots).real).not.toBe('')
+    expect(needText(line, fillLine(line, view(''))).any).not.toBe('')
   })
   it('never lets a joker stand in for a pair or single', () => {
     expect(winningLine(ts('B1 B1 B3 B3 B3 B5 B5 B5 B5 B7 B7 B7 B9 B9'), [])?.hand.id).toBe('OD-01')

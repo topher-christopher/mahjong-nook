@@ -12,7 +12,7 @@ export function DrillList() {
   const s = useStore()
   const [wall, setWall] = useState(false)
   return (
-    <Page title="Scenario Drills" back="">
+    <Page title="Scenario Drills" back="learn/practice">
       <p className="quiet">One situation, one decision, and the reason behind it. Works offline.</p>
       <div className="lessons">{DRILLS.map((d) => {
         const locked = !d.free && !isPro(s), score = s.drills[d.id]

@@ -49,3 +49,20 @@ export type LessonStep = { say: string; pose: Pose; tiles?: string; hand?: strin
 export interface Lesson { id: string; title: string; subtitle: string; steps: LessonStep[] }
 export const LESSONS = lessonsRaw.lessons as Lesson[]
 export const FREE_LESSONS = 4
+
+export interface Progress { lessons: Record<string, boolean>; drills: Record<string, number>; checkins: Record<string, unknown> }
+export interface NextUp { to: string; title: string; text: string; tile: string }
+/** The one thing Home suggests besides the daily and a hand. Never a locked one. */
+export function nextUp(p: Progress, pro: boolean, week: string): NextUp {
+  const at = LESSONS.findIndex((l, i) => !p.lessons[l.id] && (pro || i < FREE_LESSONS))
+  if (at >= 0) return { to: `lesson/${LESSONS[at].id}`, title: `Next lesson: ${LESSONS[at].title}`, text: `Lesson ${at + 1} of ${LESSONS.length}, about three minutes`, tile: 'flower' }
+  if (!p.checkins[week] && (pro || !Object.keys(p.checkins).length)) return { to: 'checkin', title: 'Weekly Check-In', text: 'Ten quick questions that show what is sticking', tile: 'crak_5' }
+  const drill = DRILLS.find((d) => p.drills[d.id] === undefined && (pro || d.free))
+  if (drill) return { to: `drill/${drill.id}`, title: `Next drill: ${drill.title}`, text: 'One tricky moment, one decision', tile: 'crak_5' }
+  return { to: 'learn/practice', title: 'Sharpen a skill', text: 'Replay any drill and beat your score', tile: 'crak_5' }
+}
+/** The free lessons a first-time player needs before the daily makes sense. Null once they are done. */
+export function basicsLeft(p: Progress): { lesson: Lesson; number: number } | null {
+  const i = LESSONS.findIndex((l, n) => n < FREE_LESSONS && !p.lessons[l.id])
+  return i < 0 ? null : { lesson: LESSONS[i], number: i + 1 }
+}

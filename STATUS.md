@@ -10,12 +10,15 @@
 - Rules engine: 152 tiles, optional blanks, both Charlestons, blind passes, courtesy, calls, joker swaps, dead hands.
 - Coach scorer and move judge, Free Play vs 3 bots with undo, and Coach Review of the 3-4 biggest moments.
 - Hands-won tracker on the Practice Card, and goals (`src/engine/goals.ts`): pick any live hand from the Card during a hand, see the coach's pick beside it, switch or drop any time. The coach also suggests goals after 10 finished hands.
+- Closest hands stay on the table with your tiles bright and missing ones faded (`src/ui/NearHands.tsx`, `fillLine` in `coach_scorer.ts`); Details lists them in words. Phones show one hand while a discard is offered, in landscape, and after 20 discards.
+- Tabs have one job each. Home: daily, a hand, and one suggestion from `nextUp` (never a locked one); first-time players get the four free lessons first (`basicsLeft`, skipped by `knows`). Learn: Lessons and Practice (drills, weekly check-in, real-table tips). Card: closest hands first during a hand. Coach: coach and Settings.
+- Sounds are soft piano made in code from one five-note scale, so any overlap is in harmony (`src/platform/sound.ts`).
 - Daily Coach (same tiles for everyone), 12 drills, 10 lessons, Weekly Check-In, streak with one rest day a week.
 - Three coaches with unlocks; browser and web-app icons follow the coach. Native icon code is in place but untested on a device.
 
 ## Not Done
 - 27 tile faces are stand-ins built from the painted tiles by `tools/compose_tiles.py`; final paintings can replace them (see `docs/RELEASE.md`).
-- Store purchases, native iOS and Android projects, recorded sounds.
+- Store purchases, native iOS and Android projects.
 
 ## Key Registries / Asset Paths
 - Card: `src/assets/data/practice_card_v1.json`. Drills: `drills_v1.json`. Lessons: `lessons_v1.json`.
@@ -31,5 +34,5 @@ config/        coaches, pricing
 engine/        tiles, rng, card, coach_scorer, judge, game, challenge, goals, generate, content, calendar (+ tests)
 platform/      appIcon, purchase, sound, tester
 screens/       Home, Learn, Daily, Drills, CheckIn, Play, CardScreen, CoachScreen, TesterPanel
-ui/            kit, Rack, TableInfo, HandLine, ChallengeView, Sheets
+ui/            kit, Rack, TableInfo, HandLine, NearHands, ChallengeView, Sheets
 ```
