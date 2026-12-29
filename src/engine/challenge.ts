@@ -21,7 +21,7 @@ export type Challenge = Base & (
   | { type: 'pass'; blindAllowed: boolean }
   | { type: 'discard'; drawn?: Kind }
   | { type: 'call'; offered: Kind; from: number }
-  | { type: 'target'; options: Line[] }
+  | { type: 'target'; options: Line[]; /** Words before each hand's name, such as "Stay with". */ labels?: string[] }
   | { type: 'quiz'; options: QuizOption[]; showTable?: boolean; show?: Kind[]; showHand?: string }
   | { type: 'tap'; options: Kind[]; right: number[]; why: string }
   | { type: 'match'; pairs: [Kind, string][]; why: string }
@@ -38,6 +38,8 @@ export type Answer =
 
 /** A wrong answer in a lesson. "Okay" choices are still fine, just not the best one. */
 export const isChombo = (v: Verdict) => v.grade === 'Mistake' || v.grade === 'Suboptimal'
+/** The same line, read back from a saved accuracy: the lowest score that isn't a chombo is 71. */
+export const countsAsRight = (accuracy: number) => accuracy > 70
 const plain = (ok: boolean, chosen: string, best: string, why: string, accuracy = ok ? 100 : 0): Verdict =>
   ({ grade: ok ? 'Best' : 'Mistake', delta: ok ? 0 : 1, accuracy, chosen, best, bestKinds: [], why, keep: [], target: null, chosenTarget: null, dead: false, swing: 1 })
 
@@ -72,6 +74,6 @@ export function judge(c: Challenge, a: Answer): Verdict {
     const slip = c.right.length === 1 && extra.length ? `That's the ${tileName(extra[0])}. ` : `${extra.length ? `${listNames(extra)} ${extra.length > 1 ? "don't" : "doesn't"} belong. ` : ''}${missed.length ? `You missed ${listNames(missed)}. ` : ''}`
     return plain(ok, listNames(a.picks.map((i) => c.options[i])), listNames(right), `${slip}${c.why}`)
   }
-  if (c.type === 'match' && a.type === 'match') return plain(!a.misses, `${a.misses} missed`, 'All matched', a.misses ? `All matched, with ${a.misses} ${a.misses === 1 ? 'mix-up' : 'mix-ups'} on the way. ${c.why}` : c.why, Math.max(0, 100 - 25 * a.misses))
+  if (c.type === 'match' && a.type === 'match') return plain(!a.misses, `${a.misses} missed`, 'All matched', a.misses ? `All matched, with ${a.misses} ${a.misses === 1 ? 'mix-up' : 'mix-ups'} on the way. ${c.why}` : c.why, Math.max(0, 100 - 30 * a.misses))
   throw new Error('Answer does not fit the question')
 }

@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 import { COACHES, coachById, type CoachId } from './config/coaches'
 import { FREE_REVIEWS_PER_DAY } from './config/pricing'
 import { addDays, dateKey } from './engine/calendar'
+import type { Skill } from './engine/challenge'
 import { chooseGoal, type Difficulty, type GameState } from './engine/game'
 import { GOALS_AFTER } from './engine/goals'
 import { lessonsDone } from './engine/path'
@@ -11,7 +12,14 @@ import { TESTER } from './platform/tester'
 
 export interface Settings { wheels: boolean; labels: boolean; shorthand: boolean; sound: boolean; blanks: number; difficulty: Difficulty; goals: boolean }
 
+/** A lesson left halfway. Its questions are rebuilt from the seed, so only the place and the score are kept. */
+export interface OpenLesson { seed: string; day: string; steps: number; at: number; queue: [step: number, again: number][]; tally: Tally; seconds: number }
+export interface Tally { right: number; run: number; best: number; chombos: number; answers: [Skill, number][] }
+/** The hand of a coached-game lesson, kept apart from Free Play. */
+export interface LessonHand { id: string; game: GameState; hints: number; seconds: number }
+
 interface Saved extends Rewards {
+  open: Record<string, OpenLesson>; hand: LessonHand | null
   coach: CoachId; pro: boolean
   /** Coaches unlocked before the rules for it changed. */
   met: CoachId[]
@@ -31,7 +39,7 @@ interface Actions {
   pickGoal: (hand: string | null) => void
 }
 const fresh: Saved = {
-  coach: 'magoo', pro: false, met: [], marks: {}, days: {}, tiles: 0, skills: {}, today: freshDay(''), dailyDay: '', hands: { played: 0, won: 0 }, reviews: { day: '', used: 0 }, handNo: 1, wins: {}, tried: {}, counted: { seed: '', won: false },
+  coach: 'magoo', pro: false, met: [], marks: {}, days: {}, tiles: 0, skills: {}, today: freshDay(''), dailyDay: '', totals: { seconds: 0, right: 0 }, open: {}, hand: null, hands: { played: 0, won: 0 }, reviews: { day: '', used: 0 }, handNo: 1, wins: {}, tried: {}, counted: { seed: '', won: false },
   settings: { wheels: true, labels: true, shorthand: false, sound: true, blanks: 0, difficulty: 'easy', goals: true }, game: null, tester: { pro: false, coaches: false, goals: false, dayOffset: 0 },
 }
 export const useStore = create<Saved & Actions>()(persist((set) => ({

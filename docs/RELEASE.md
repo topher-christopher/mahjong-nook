@@ -18,7 +18,7 @@ Delete the `npm run build:early` step from `.github/workflows/deploy-pages.yml`,
 1. App Store uploads need Xcode 26 or later. That needs a newer macOS than 14.7, or a cloud Mac build service.
 2. Use a newer Node and upgrade Capacitor and `@capacitor-community/app-icon` together, then run `npx cap add ios` and `npx cap add android`.
 3. App icons: use `art/app-icons/magoo_icon_1024.png` as the primary icon, and register the other two as alternates named exactly `owl` and `otter`. Follow the plugin's iOS and Android setup steps, then test switching on real devices.
-4. Connect StoreKit and Play Billing in `src/platform/purchase.ts` including Restore. Learners earn $0 to $5 off (`discount` in `src/engine/progress.ts`), so make six non-consumable products at $14.99 down to $9.99 that all unlock the same thing. `buyFoundingUnlock(off)` gets the dollars off; charge the matching one, and let Restore accept any of them.
+4. Connect StoreKit and Play Billing in `src/platform/purchase.ts` including Restore. Learners earn $0 to $5 off (`discount` in `src/engine/progress.ts`), so make six non-consumable products at $9.99 down to $4.99 that all unlock the same thing. `buyFoundingUnlock(off)` gets the dollars off; charge the matching one, and let Restore accept any of them.
 5. Listen to the piano sounds on real phones, above all the right-answer notes and the end-of-lesson chime. They are made in code (`src/platform/sound.ts`), so there is nothing to license.
 
 ## Legal checks (ask a trademark and copyright lawyer)

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { coachById, type Coach } from '../config/coaches'
+import { cheerFor, coachById, type Coach } from '../config/coaches'
 import { Table, canPass, isDead, jokerSwaps, liveGoal, rankCalls, rankDiscards, rankPasses, suggest, winningLine } from '../engine/coach_scorer'
 import {
   PASSES, SEAT_NAMES, YOU, advance, answerClaim, averageAccuracy, courtesy, declareMahjong, discard, newGame, passTiles, publicView, reorderRack, reviewMoments, takeJoker, useBlank as tradeBlank, voteSecond, waitingOnYou,
@@ -53,9 +53,13 @@ function Setup() {
   )
 }
 
-function TableScreen({ g }: { g: GameState }) {
+/** A coached-game lesson borrows the table: its own saved hand, no undo and no goals, and a few hints instead of endless ones. */
+export interface TableLesson { title: string; coach: boolean; stop?: 'charleston'; hints: number; save: (g: GameState) => void; useHint: () => void; done: () => void }
+
+export function TableScreen({ g, lesson }: { g: GameState; lesson?: TableLesson }) {
   const s = useStore()
-  const { wheels, sound } = s.settings
+  const { sound } = s.settings, wheels = lesson ? lesson.coach : s.settings.wheels
+  const over = g.phase === 'over' || (lesson?.stop === 'charleston' && !['charleston', 'vote', 'courtesy'].includes(g.phase))
   const [picked, setPicked] = useState<number[]>([])
   const [blind, setBlind] = useState(0)
   const [sheet, setSheet] = useState<'card' | 'need' | 'blank' | null>(null)
@@ -66,7 +70,7 @@ function TableScreen({ g }: { g: GameState }) {
 
   const put = (next: GameState) => {
     const before = useStore.getState()
-    s.set({ game: next })
+    if (lesson) lesson.save(next); else s.set({ game: next })
     if (next.phase === 'over' && g.phase !== 'over') {
       const { hands, wins, tried, counted } = recordHand(before, next.seed, next.result?.seat === YOU ? next.result.line!.hand.id : null)
       s.set({ hands, wins, tried, counted, ...(hands.played > before.hands.played ? finishHand(before, todayKey(before)) : {}) })
@@ -78,14 +82,14 @@ function TableScreen({ g }: { g: GameState }) {
   /** Runs one of your moves and remembers the state before it for Undo. */
   const act = (f: () => GameState, noise: Sound = 'note') => {
     const next = f()
-    useStore.setState((st) => ({ history: [...st.history.slice(-59), g] }))
+    if (!lesson) useStore.setState((st) => ({ history: [...st.history.slice(-59), g] }))
     setPicked([]); setBlind(0); setHint(false); play(noise, sound); put(next)
   }
   const undo = () => { const last = s.history[s.history.length - 1]; if (!last) return; useStore.setState({ history: s.history.slice(0, -1) }); setPicked([]); setHint(false); s.set({ game: { ...last, goal: g.goal, offer: g.goal ? null : last.offer } }) }
   const setGoal = (id: string | null) => { setHint(false); play('note', sound); s.pickGoal(id) }
 
   useEffect(() => {
-    if (waitingOnYou(g)) return
+    if (over || waitingOnYou(g)) return
     const t = setTimeout(() => { const n = advance(g); if (n.discards.length > g.discards.length) play('soft', sound); put(n) }, g.phase === 'draw' ? 260 : 620)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -93,7 +97,7 @@ function TableScreen({ g }: { g: GameState }) {
 
   const view = useMemo(() => publicView(g), [g])
   const rack = g.racks[YOU]
-  const yours = g.phase === 'discard' && g.turn === YOU
+  const yours = !over && g.phase === 'discard' && g.turn === YOU
   const step = PASSES[g.pass]
   const want = g.phase === 'charleston' ? 3 - blind : g.phase === 'courtesy' ? 3 : yours ? 1 : 0
   const win = useMemo(() => (yours ? winningLine(view.rack, g.exposures[YOU]) : null), [yours, view, g])
@@ -105,10 +109,10 @@ function TableScreen({ g }: { g: GameState }) {
   const anyCalls = useMemo(() => (goal && calls.length ? rankCalls(view, g.claim!.discard.tile.k) : calls), [goal, calls, view, g])
   /** Your goal first, then your closest hands. Shown on every turn so nothing jumps around while you read. */
   const near = useMemo(() => {
-    if (!wheels || g.offer || g.phase === 'over') return []
+    if (!wheels || g.offer || over) return []
     const close = suggest(view, 3), aim = status?.best
     return aim ? [aim, ...close.filter((e) => e.line.hand.id !== aim.line.hand.id)].slice(0, 3) : close
-  }, [wheels, view, g.offer, g.phase, status])
+  }, [wheels, view, g.offer, over, status])
   const tip = useMemo(() => {
     if (!hint) return null
     if (g.phase === 'charleston') { const m = rankPasses(view, 3, new Table(view, undefined, goal))[0].move; return { kinds: m, text: `Try passing ${listNames(m)}.` } }
@@ -116,7 +120,7 @@ function TableScreen({ g }: { g: GameState }) {
     return null
   }, [hint, g, view, yours, dead, goal])
 
-  if (review) return <Review g={g} onClose={() => { setReview(false); go('play') }} />
+  if (review) return <Review g={g} onClose={() => { setReview(false); if (lesson) lesson.done(); else go('play') }} />
 
   const tap = (id: number) => {
     const t = rack.find((x) => x.id === id)!
@@ -127,7 +131,10 @@ function TableScreen({ g }: { g: GameState }) {
   const marks = tip ? markKinds(rack.map((t) => t.k), [[tip.kinds, 'best']]) : rack.map((t) => (g.received.includes(t.id) || g.drawn === t.id ? 'new' as const : undefined))
   const last = g.log[g.log.length - 1]
   const lastDiscard = g.discards[g.discards.length - 1]
+  const askHint = () => { if (lesson && !hint) lesson.useHint(); setHint(!hint) }
+  const arrange = (ids: number[]) => { const next = reorderRack(g, ids); if (lesson) lesson.save(next); else s.set({ game: next }) }
   const openReview = () => {
+    if (lesson) { setReview(true); return }
     if (reviewsLeft(s) <= 0) { setWall(true); return }
     const day = todayKey(s)
     if (reviewsLeft(s) !== Infinity) s.set({ reviews: { day, used: (s.reviews.day === day ? s.reviews.used : 0) + 1 } })
@@ -137,10 +144,10 @@ function TableScreen({ g }: { g: GameState }) {
   return (
     <main className={`table ${g.discards.length > 20 ? 'late' : ''}`}>
       <img className="side-art tea" src={asset('table/teacup.webp')} alt="" /><img className="side-art leaf" src={asset('table/eucalyptus.webp')} alt="" />
-      <header className="tbar"><button className="link" onClick={() => go('play')}>Leave</button><span>{g.wall.length} tiles in the wall</span><button className="link" onClick={() => setSheet('card')}>Card</button></header>
+      <header className="tbar"><button className="link" onClick={() => go(lesson ? '' : 'play')}>Leave</button><span>{g.wall.length} tiles in the wall</span><button className="link" onClick={() => setSheet('card')}>Card</button></header>
       <div className="mat">
         <div className="foes">{[3, 2, 1].map((seat) => (
-          <div key={seat} className={`foe ${g.turn === seat && g.phase !== 'over' ? 'turn' : ''}`}>
+          <div key={seat} className={`foe ${g.turn === seat && !over ? 'turn' : ''}`}>
             <img src={asset('table/rail_top.webp')} alt="" /><b>{SEAT_NAMES[seat]}{g.east === seat ? ' (East)' : ''}</b><small>{g.racks[seat].length} tiles</small>
             {g.exposures[seat].map((e, i) => <TileRow key={i} size="s" kinds={exposureKinds(e)} />)}
           </div>))}</div>
@@ -150,10 +157,10 @@ function TableScreen({ g }: { g: GameState }) {
 
       <div className="deck">
         <div className="event" role="status">
-          {wheels && <CoachImg pose={tip ? 'pointing' : last && !hint && g.phase !== 'over' ? dead ? 'shrug' : poseFor(last.grade) : 'thinking'} />}
-          <div><p>{g.phase === 'charleston' && !g.received.length ? `${step.name}. Choose three tiles to pass.` : g.event}</p>
+          {wheels && <CoachImg pose={tip ? 'pointing' : last && !hint && !over ? dead ? 'shrug' : poseFor(last.grade) : 'thinking'} />}
+          <div><p>{g.phase === 'charleston' && !g.received.length ? `${step.name}. Choose three tiles to pass.` : over && g.phase !== 'over' ? "That's a whole Charleston. Let's see how you did." : g.event}</p>
             {dead && <p className="badge-dead">Dead hand: no line fits your face-up tiles</p>}
-            {tip ? <p className="tip">{tip.text}</p> : dead ? <p className="tip">Play safe from here: throw tiles that are already on the table. You can also undo.</p> : wheels && last && g.phase !== 'over' && <p className="tip"><b className={`grade g-${last.grade}`}>{last.grade}</b> {last.why}</p>}
+            {tip ? <p className="tip">{tip.text}</p> : dead ? <p className="tip">Play safe from here: throw tiles that are already on the table.{lesson ? '' : ' You can also undo.'}</p> : wheels && last && (!over || !!lesson?.stop) && <p className="tip"><b className={`grade g-${last.grade}`}>{last.grade}</b> {last.why}</p>}
             {g.offer && g.phase === 'charleston' && <div className="stretch">
               <p><b>Stretch goal?</b> {g.offer.name} is {g.offer.further ? 'only one tile further than' : 'just as close as'} {g.offer.closest}{s.wins[g.offer.hand] ? '' : ", and you haven't won with it yet"}.</p>
               <LineTiles line={lineByKey.get(g.offer.lineKey)!} />
@@ -185,17 +192,18 @@ function TableScreen({ g }: { g: GameState }) {
             {swaps.map((sw) => <button key={`${sw.seat}-${sw.index}`} className="btn alt" onClick={() => act(() => takeJoker(g, sw))}>Trade {tileName(sw.k)} for a joker</button>)}
             {rack.some((t) => t.k === BLANK) && g.discards.some((d) => d.tile.k !== JOKER && d.tile.k !== BLANK) && <button className="btn alt" onClick={() => setSheet('blank')}>Trade a Blank</button>}
             <button className={`btn ${win ? 'alt' : ''}`} disabled={picked.length !== 1} onClick={() => act(() => discard(g, picked[0]))}>{picked.length ? `Discard ${tileName(rack.find((t) => t.id === picked[0])?.k ?? 0)}` : 'Choose a discard'}</button></>}
-          {g.phase === 'over' && <><button className="btn" onClick={openReview} disabled={!g.log.length}>Coach review</button><button className="btn alt" onClick={() => go('play')}>New hand</button></>}
-          {!waitingOnYou(g) && <p className="quiet waiting">{SEAT_NAMES[g.turn]} {g.turn === YOU ? 'draw' : 'is playing'}</p>}
+          {over && lesson && <><button className="btn" onClick={lesson.done}>See how you did</button>{!lesson.stop && <button className="btn alt" onClick={openReview}>Look back first</button>}</>}
+          {over && !lesson && <><button className="btn" onClick={openReview} disabled={!g.log.length}>Coach review</button><button className="btn alt" onClick={() => go('play')}>New hand</button></>}
+          {!over && !waitingOnYou(g) && <p className="quiet waiting">{SEAT_NAMES[g.turn]} {g.turn === YOU ? 'draw' : 'is playing'}</p>}
         </div>
 
         {g.result?.line && <div className="win-line"><LineTiles line={g.result.line} /></div>}
-        <Rack tiles={rack} selected={picked} marks={marks} onTap={tap} onReorder={(ids) => s.set({ game: reorderRack(g, ids) })} blocked={g.phase === 'charleston' || g.phase === 'courtesy' ? (t) => !canPass(t.k) : undefined} />
-        <div className="tools"><button className="link" disabled={!s.history.length} onClick={undo}>Undo</button><button className="link" onClick={() => s.set({ game: reorderRack(g, sortTiles(rack).map((t) => t.id)) })}>Sort</button><button className="link" disabled={!(yours || g.phase === 'charleston')} onClick={() => setHint(!hint)}>{hint ? 'Hide hint' : 'Hint'}</button><button className="link" aria-pressed={wheels} onClick={() => s.setting({ wheels: !wheels })}>Tips {wheels ? 'on' : 'off'}</button></div>
+        <Rack tiles={rack} selected={picked} marks={marks} onTap={tap} onReorder={arrange} blocked={g.phase === 'charleston' || g.phase === 'courtesy' ? (t) => !canPass(t.k) : undefined} />
+        <div className="tools">{!lesson && <button className="link" disabled={!s.history.length} onClick={undo}>Undo</button>}<button className="link" onClick={() => arrange(sortTiles(rack).map((t) => t.id))}>Sort</button>{(!lesson || lesson.coach) && <button className="link" disabled={!(yours || (g.phase === 'charleston' && !over)) || (!!lesson && !hint && !lesson.hints)} onClick={askHint}>{hint ? 'Hide hint' : lesson ? `Hint (${lesson.hints} left)` : 'Hint'}</button>}{!lesson && <button className="link" aria-pressed={wheels} onClick={() => s.setting({ wheels: !wheels })}>Tips {wheels ? 'on' : 'off'}</button>}</div>
       </div>
 
-      {sheet === 'card' && <Sheet title="Practice Card" onClose={() => setSheet(null)}><p className="fine">{CARD.disclaimer}</p><CardList view={g.phase === 'over' ? null : view} goal={goal} onGoal={g.phase === 'over' ? undefined : (hand) => { setGoal(hand); if (hand) setSheet(null) }} /></Sheet>}
-      {sheet === 'need' && <Sheet title="What you need" onClose={() => setSheet(null)}><NeedList hands={near} view={view} goal={goal} onGoal={(hand) => { setGoal(hand); setSheet(null) }} /><button className="btn alt" onClick={() => setSheet('card')}>See all {CARD.hands.length} hands</button></Sheet>}
+      {sheet === 'card' && <Sheet title="Practice Card" onClose={() => setSheet(null)}><p className="fine">{CARD.disclaimer}</p><CardList view={g.phase === 'over' ? null : view} goal={goal} onGoal={over || lesson ? undefined : (hand) => { setGoal(hand); if (hand) setSheet(null) }} /></Sheet>}
+      {sheet === 'need' && <Sheet title="What you need" onClose={() => setSheet(null)}><NeedList hands={near} view={view} goal={goal} onGoal={lesson ? undefined : (hand) => { setGoal(hand); setSheet(null) }} /><button className="btn alt" onClick={() => setSheet('card')}>See all {CARD.hands.length} hands</button></Sheet>}
       {sheet === 'blank' && <Sheet title="Trade a Blank" onClose={() => setSheet(null)}><p>Choose any discard to take. Jokers can't be taken.</p><Discards kinds={g.discards.filter((d) => d.tile.k !== JOKER && d.tile.k !== BLANK).map((d) => ({ k: d.tile.k, id: d.tile.id }))} onPick={(id) => { act(() => tradeBlank(g, id)); setSheet(null) }} /></Sheet>}
       {wall && <Paywall reason="You've used today's free review. The full unlock reviews every hand you play." onClose={() => setWall(false)} />}
       {unlocked && <UnlockSheet coach={unlocked} onClose={() => setUnlocked(null)} />}
@@ -235,7 +243,7 @@ function Review({ g, onClose }: { g: GameState; onClose: () => void }) {
       <Rack tiles={m.view.rack.map((k, id) => ({ k, id }))} marks={markKinds(m.view.rack, [[m.kind === 'call' ? [] : m.bestKinds, 'best'], [m.keep, 'keep']])} />
       {m.offered !== undefined && <div className="offer"><TileFace k={m.offered} mark="new" /><span>on offer</span></div>}
       <dl className="compare"><div><dt>You</dt><dd>{m.chosen}</dd></div>{!good && <div><dt>{coach.name}</dt><dd>{m.best}</dd></div>}</dl>
-      <CoachSays pose={poseFor(m.grade)}><p><b className={`grade g-${m.grade}`}>{m.grade}</b> {m.pivot ? 'Smart pivot! ' : ''}{coach.cheers[m.grade]}</p><p>{m.why}</p>{m.goal && <p className="fine">Judged by your stretch goal, {handById(m.goal).name}.</p>}{m.note && <p className="takeaway">{m.note}</p>}</CoachSays>
+      <CoachSays pose={poseFor(m.grade)}><p><b className={`grade g-${m.grade}`}>{m.grade}</b> {m.pivot ? 'Smart pivot! ' : ''}{cheerFor(coach, m.grade, i)}</p><p>{m.why}</p>{m.goal && <p className="fine">Judged by your stretch goal, {handById(m.goal).name}.</p>}{m.note && <p className="takeaway">{m.note}</p>}</CoachSays>
       <button className="btn" onClick={next}>{i + 1 < moments.length ? 'Next moment' : 'Finish review'}</button>
       <button className="btn alt" onClick={() => setAgain(true)}>Replay this choice</button>
     </Page>

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { handById } from './card'
 import { addDays, nextCard, weekStrip } from './calendar'
-import { FREE_SECTIONS, LEGEND_TRIES, LESSON_COUNT, SECTIONS, buildDailySteps, buildLesson, buildMix, lessonById, lessonFor, lessonsOf, lockOf, sectionState, skillNow, upNext, weakestSkill, type Marks } from './path'
-import { EARN, discount, finishLesson, freshDay, fromV1, goalsFor, type LessonResult, type Rewards } from './progress'
-import { MAKERS } from './questions'
-import { parseTiles } from './tiles'
+import { FREE_SECTIONS, GAME_GOAL, beatsOf, LEGEND_TRIES, LESSON_COUNT, SECTIONS, buildDailySteps, buildLesson, buildMix, lessonById, lessonFor, lessonsOf, lockOf, sectionState, skillNow, upNext, weakestSkill, type Marks } from './path'
+import { EARN, RACKS, SET_SIZE, MOST_OFF, discount, dollars, finishLesson, freshDay, fromV1, goalsFor, rackOf, type LessonResult, type Rewards } from './progress'
+import { MAKERS, SLOW, printOf, subjectOf } from './questions'
+import { priceAfter } from '../config/pricing'
+import { buildDeck, parseTiles } from './tiles'
 
-const fresh: Rewards = { marks: {}, days: {}, tiles: 0, skills: {}, today: freshDay(''), dailyDay: '' }
+const fresh: Rewards = { marks: {}, days: {}, tiles: 0, skills: {}, today: freshDay(''), dailyDay: '', totals: { seconds: 0, right: 0 } }
 const result = (id: string, chombos = 0): LessonResult => ({ id, seconds: 90, accuracy: 100, chombos, right: 10, run: 8, answers: [['tiles', 100]] })
 const finished = (n: number, best = 0): Marks => Object.fromEntries(SECTIONS.slice(0, n).flatMap(lessonsOf).map((l) => [l.id, { best: l.legend ? 0 : best, tries: 1 }]))
 
@@ -17,10 +18,12 @@ describe('curriculum', () => {
     for (const s of SECTIONS) {
       for (const m of [...s.review, ...s.legend]) expect(MAKERS, m).toHaveProperty(m)
       expect(s.legend.length).toBeGreaterThanOrEqual(8)
+      expect(s.lessons.length, s.id).toBeGreaterThanOrEqual(5)
       for (const l of s.lessons) for (const step of l.steps) {
-        if (typeof step === 'string') { if (!step.startsWith('drill:')) expect(MAKERS, step).toHaveProperty(step.split('*')[0]); continue }
+        if (typeof step === 'string') { if (step.startsWith('scene:')) { expect(beatsOf(step).length).toBeGreaterThan(2); continue } if (!step.startsWith('drill:')) expect(MAKERS, step).toHaveProperty(step.split('*')[0]); continue }
         if (step.tiles) expect(parseTiles(step.tiles).length).toBeGreaterThan(0)
         if ('say' in step && step.hand) expect(handById(step.hand)).toBeTruthy()
+        if ('tap' in step) { expect(parseTiles(step.tiles).filter((k) => k === parseTiles(step.right)[0])).toHaveLength(1); continue }
         if ('ask' in step) expect(new Set(step.a.map((x) => x[0])).size).toBe(step.a.length)
       }
     }
@@ -29,6 +32,7 @@ describe('curriculum', () => {
     for (const l of SECTIONS.flatMap(lessonsOf)) {
       const steps = buildLesson(l, 'a')
       const asks = steps.flatMap((s) => ('make' in s ? [s] : []))
+      if (l.game) { expect(asks).toHaveLength(0); expect(steps.length).toBeGreaterThan(0); continue }
       expect(asks.length, l.id).toBeGreaterThanOrEqual(6)
       expect(new Set(asks.map((s) => s.key)).size).toBe(asks.length)
       if (l.at < 3) expect(asks.map((s) => s.make(0))).not.toEqual(buildLesson(l, 'b').flatMap((s) => ('make' in s ? [s.make(0)] : [])))
@@ -37,6 +41,31 @@ describe('curriculum', () => {
     expect(buildDailySteps('2027-01-05')).toHaveLength(5)
     expect(buildMix({}, 'tiles', 'x')).toHaveLength(8)
   }, 60000)
+})
+
+describe('no repeats', () => {
+  it('never asks the same thing twice running, and rarely twice in a lesson', () => {
+    let twins = 0, total = 0
+    for (const l of SECTIONS.flatMap(lessonsOf)) for (let n = 0; n < 25; n++) {
+      const quick = buildLesson(l, `r${n}`).flatMap((s) => ('make' in s ? [s.maker && !SLOW.has(s.maker) ? s.make(0) : null] : []))
+      quick.forEach((c, i) => {
+        const before = quick[i - 1]
+        if (!c) return
+        total++
+        if (quick.slice(0, i).some((x) => x && printOf(x) === printOf(c))) twins++
+        if (!before) return
+        expect(printOf(c), l.id).not.toBe(printOf(before))
+        if (subjectOf(c)) expect(subjectOf(c), l.id).not.toBe(subjectOf(before))
+      })
+    }
+    expect(twins / total).toBeLessThan(0.01)
+  }, 60000)
+  it('brings a missed question back with different tiles, and not as a copy of the one before', () => {
+    for (let n = 0; n < 60; n++) for (const s of buildLesson(lessonById('tiles-5')!, `m${n}`)) if ('make' in s && s.maker) {
+      expect(printOf(s.make(1))).not.toBe(printOf(s.make(0)))
+      expect(printOf(s.make(1, s.make(2)))).not.toBe(printOf(s.make(2)))
+    }
+  })
 })
 
 describe('moving along the path', () => {
@@ -64,8 +93,9 @@ describe('moving along the path', () => {
     expect(upNext(finished(10), true, false)).toMatchObject({ id: 'daily', blocked: null })
   })
   it('knows what is sticking and where to go back', () => {
-    expect(skillNow([])).toEqual({ now: null, was: null })
-    expect(skillNow([...Array(8).fill(50), ...Array(12).fill(100)])).toEqual({ now: 100, was: 50 })
+    expect(skillNow([])).toMatchObject({ now: null, was: null })
+    expect(skillNow([...Array(8).fill(50), ...Array(12).fill(100)])).toEqual({ now: 100, was: 50, right: 12, of: 12 })
+    expect(skillNow([...Array(20).fill(100), 0])).toEqual({ now: 92, was: 100, right: 11, of: 12 })
     expect(weakestSkill({ tiles: [100, 100, 100, 100], jokers: [0, 50, 0, 50], card: [0] })).toBe('jokers')
     expect(lessonFor({ 'tiles-1': { best: 0, tries: 1 }, 'tiles-2': { best: 3, tries: 1 } }, false, 'tiles')?.id).toBe('tiles-2')
   })
@@ -89,6 +119,23 @@ describe('rewards', () => {
     expect(a.report.streak).toEqual({ from: 3, to: 4, treat: 0 })
     expect(finishLesson(a.patch, day, result('tiles-2')).report.streak).toBeNull()
   })
+  it('scores a coached game on choices, not on winning', () => {
+    const game = SECTIONS.flatMap(lessonsOf).find((l) => l.game && !l.game.stop)!.id
+    const good = finishLesson(fresh, day, { ...result(game, 2), accuracy: GAME_GOAL, won: false })
+    expect(good.patch.marks[game]).toEqual({ best: 0, tries: 1, score: GAME_GOAL })
+    expect(good.report).toMatchObject({ clean: true, polish: false, tiles: { base: EARN.game } })
+    const rough = finishLesson(fresh, day, { ...result(game, 0), accuracy: GAME_GOAL - 1, won: true })
+    expect(rough.patch.marks[game]).toEqual({ best: 1, tries: 1, score: GAME_GOAL - 1 })
+    expect(rough.report).toMatchObject({ clean: false, polish: true })
+    expect(finishLesson(good.patch, day, { ...result(game, 4), accuracy: 50 }).patch.marks[game]).toMatchObject({ best: 0, score: GAME_GOAL })
+  })
+  it('offers a retake until a lesson is perfect, and keeps lifetime totals', () => {
+    const a = finishLesson(fresh, day, result('tiles-1', 1))
+    expect(a.report).toMatchObject({ polish: true, clean: false })
+    const b = finishLesson(a.patch, day, result('tiles-1'))
+    expect(b.report).toMatchObject({ polish: false, clean: true })
+    expect(b.patch.totals).toEqual({ seconds: 180, right: 20 })
+  })
   it('brings a treat every seventh day', () => {
     const days = Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [addDays(day, -n), 1]))
     const { patch, report } = finishLesson({ ...fresh, days }, day, result('tiles-1'))
@@ -103,10 +150,25 @@ describe('rewards', () => {
   })
   it('discounts $1 for finishing the free path and $5 for a flawless one', () => {
     expect(discount({})).toBe(0)
+    expect(dollars({})).toHaveLength(MOST_OFF)
+    expect(finishLesson({ ...fresh, marks: { ...finished(1), 'tiles-1': { best: 1, tries: 1 } } }, day, result('tiles-1')).report.saved).toEqual({ from: 0, to: 1 })
     expect(discount(finished(FREE_SECTIONS, 1))).toBe(1)
-    expect(discount(finished(FREE_SECTIONS))).toBe(5)
-    expect(discount(finished(10))).toBe(5)
+    expect(discount(finished(FREE_SECTIONS))).toBe(MOST_OFF)
+    expect(discount(finished(10))).toBe(MOST_OFF)
+    expect([priceAfter(0), priceAfter(MOST_OFF)]).toEqual(['$9.99', '$4.99'])
     expect(sectionState(finished(1), SECTIONS[0]).mastered).toBe(true)
+  })
+  it('fills four racks that add up to a real set', () => {
+    const count = (kinds: number[]) => kinds.reduce<Record<number, number>>((c, k) => ({ ...c, [k]: (c[k] ?? 0) + 1 }), {})
+    expect(count(RACKS.flatMap((r) => r.kinds))).toEqual(count(buildDeck().map((t) => t.k)))
+    expect(rackOf(0)).toMatchObject({ sets: 0, n: 0, have: 0, left: 36 })
+    expect(rackOf(36)).toMatchObject({ n: 1, have: 0 })
+    expect(rackOf(36, true)).toMatchObject({ n: 0, have: 36, full: true })
+    expect(rackOf(SET_SIZE - 1)).toMatchObject({ sets: 0, n: 3, left: 1 })
+    expect(rackOf(SET_SIZE)).toMatchObject({ sets: 1, n: 0, have: 0 })
+    expect(rackOf(SET_SIZE, true)).toMatchObject({ sets: 1, n: 3, full: true })
+    const a = finishLesson({ ...fresh, tiles: 30 }, day, result('tiles-1')).report.tiles
+    expect(a.from).toBe(30)
   })
   it('brings old saves along', () => {
     const o = fromV1({ daily: { '2027-01-04': {}, '2027-01-05': {} }, drills: { a: 1, b: 1, c: 1, d: 1, e: 1 }, checkins: { '2027-01-04': { skills: { jokers: 60 } } } })

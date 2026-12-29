@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "Steps: {say, pose, tiles?, hand?} teaches; {ask, a: [[label, why], ...], tiles?} asks (the first answer is right, the app shuffles them); a string names a question maker from src/engine/questions.ts, with *n to repeat it; drill:id uses a curated drill. 'review' lists makers that later sections bring back.",
+ "note": "Steps: {say, pose, tiles?, hand?} teaches; {ask, a: [[label, why], ...], tiles?} asks (the first answer is right, the app shuffles them); {tap, tiles, right, why} asks you to tap one tile; a string names a question maker from src/engine/questions.ts, with *n to repeat it; drill:id uses a curated drill; scene:aim,throw,draw,shift,call tells one hand as linked choices. A lesson with 'game' is played at the real table, after its steps. 'review' lists makers that later sections bring back.",
  "sections": [
   {
    "id": "tiles", "title": "Meet the tiles", "subtitle": "Suits, winds, dragons", "tile": "bam_1", "skill": "tiles", "can": "Name any tile at a glance",
@@ -23,14 +23,15 @@
     ] },
     { "title": "The four Winds", "steps": [
      { "say": "Winds don't belong to a suit and have no numbers. There are four: North, East, West and South. Together they spell NEWS.", "pose": "welcome", "tiles": "N E W S" },
-     { "ask": "Which tile is the East Wind?", "tiles": "E W", "bare": true, "a": [["The one with the E", "Each Wind carries its first letter."], ["The one with the W", "W is for West."]] },
-     "findhonor", "kind*2",
+     "findwind", "windname",
+     { "say": "Each Wind carries its first letter, so you can read it straight off the tile.", "pose": "pointing", "tiles": "N E W S" },
+     "everywind", "findwind",
      { "ask": "What do N, E, W and S spell on the card?", "tiles": "N E W S", "a": [["NEWS: one of each Wind", "When a line says NEWS, it wants one of each."], ["A run of four", "Winds have no order, so they never make a run."], ["Four of a kind", "Those are four different tiles."]] },
-     "name", "everyhonor", "honor", "find"
+     "windname", "name", "everywind", "findwind", "find"
     ] },
     { "title": "Dragons and Soap", "steps": [
      { "say": "There are three Dragons: Red, Green and White. Everyone calls the White Dragon \"Soap\", because it looks like a bar of soap.", "pose": "welcome", "tiles": "R G 0" },
-     { "ask": "Which of these is the Soap?", "tiles": "0 R B1", "bare": true, "a": [["The framed, empty-looking tile", "The border is the clue. Soap has a frame; a true Blank has nothing at all."], ["The red character", "That's a Dragon too, but it's the Red one."], ["The bamboo plant", "That's the 1 Bam."]] },
+     { "tap": "Tap the Soap.", "tiles": "0 R B1 G", "right": "0", "why": "The border is the clue. Soap is an empty frame." },
      "findhonor*2",
      { "say": "Soap has a second job: it can stand for the number zero. You'll see it written as 0 on the card.", "pose": "thinking", "tiles": "D2 0 D2 0" },
      { "ask": "A line asks for 2 0 2 0. What do you use for the zeros?", "tiles": "D2 0 D2 0", "a": [["Soaps", "Soap is the only tile that can be a zero."], ["Blanks", "Blanks are an optional extra, not a zero."], ["Any Dragon", "Only the White Dragon can be a zero."]] },
@@ -49,7 +50,7 @@
   },
   {
    "id": "jokers", "title": "Flowers and Jokers", "subtitle": "The helpful sixteen", "tile": "flower", "skill": "jokers", "can": "Use jokers the legal way",
-   "review": ["legal", "group", "jokersfor", "eights", "fill"],
+   "review": ["legal", "group", "jokersfor", "eights", "fill", "joins"],
    "lessons": [
     { "title": "Two kinds of eight", "steps": [
      { "say": "Two kinds of tile come in eights: Flowers and Jokers. Flowers are ordinary tiles that many hands ask for. All Flowers count the same here.", "pose": "welcome", "tiles": "F J" },
@@ -65,23 +66,33 @@
      "group*2", "jokersfor*2", "legal"
     ] },
     { "title": "The golden rule", "steps": [
-     { "say": "Jokers are wild, with one golden rule: they only work in groups of three or more matching tiles.", "pose": "pointing", "tiles": "B7 B7 J" },
-     "legal*2",
-     { "ask": "Which group may use a joker?", "a": [["Four matching tiles", "Any group of three or more matching tiles can use jokers."], ["A pair", "Pairs must always be real tiles."], ["A single North", "Single tiles must always be real."]] },
-     "legal*2", "jokersfor", "drill:d02", "fill"
+     { "say": "Jokers are wild, with one golden rule: the finished group must have three tiles or more. Count every tile in it, jokers included.", "pose": "pointing", "tiles": "B7 B7 J" },
+     { "say": "So one real tile and two jokers is fine. The jokers aren't joining a single 3 Crak. Together all three tiles are one group: a pung.", "pose": "impressed", "tiles": "C3 J J" },
+     "legal",
+     { "say": "A pair is different because it's finished at two tiles. If your hand asks for a pair of Norths, both must be real. Add a joker and you'd have a pung, and that's not what the hand asked for.", "pose": "thinking", "tiles": "N N" },
+     "joins*2",
+     { "ask": "Which finished group may have a joker in it?", "a": [["A kong: four matching tiles", "It's finished at four tiles. Three or more means jokers are welcome."], ["A pair: two matching tiles", "A pair is finished at two tiles, so both must be real. With a joker added it would be a pung instead."], ["A single North", "A single is finished at one tile, so it must be the real one."]] },
+     "legal", "jokersfor", "joins", "drill:d02", "fill"
     ] },
     { "title": "Jokers at work", "steps": [
      { "say": "On our card, a gold outline means jokers are welcome. No outline means real tiles only, so collect those first.", "pose": "pointing", "hand": "OD-01" },
      "real", "fill", "jokersfor",
      { "ask": "You have two 9 Dots and a joker. What do you have?", "tiles": "D9 D9 J", "a": [["A pung of 9s", "Two real 9s plus a joker makes three."], ["Nothing yet", "That joker is already helping."], ["A kong of 9s", "A kong needs four tiles."]] },
      "real", "legal", "fill", "group"
+    ] },
+    { "title": "What the hand asks for", "steps": [
+     { "say": "The same tiles can be right for one hand and wrong for another. Two 5 Dots and a joker finish a pung. If the hand only wants a pair of 5 Dots, that joker belongs somewhere else.", "pose": "thinking", "tiles": "D5 D5 J" },
+     "joins*2",
+     { "ask": "Your hand asks for a pung of 3 Craks. You hold one 3 Crak and two jokers. Is that group finished?", "tiles": "C3 J J", "a": [["Yes, it's a finished pung", "Three tiles, one group. Jokers may fill any part of a group that size."], ["No, a joker can't join a single tile", "They aren't joining a single. The finished group has three tiles, so jokers are welcome."]] },
+     { "ask": "Your hand asks for a pair of 3 Craks. You hold one 3 Crak and two jokers. Is that pair finished?", "tiles": "C3 J J", "a": [["No, I need a second real 3 Crak", "A finished pair has two tiles, and both must be real. Save the jokers for a bigger group."], ["Yes, one joker makes it a pair", "A pair is only two tiles, too small for a joker."]] },
+     "real", "jokersfor", "joins", "fill"
     ] }
    ],
-   "legend": ["legal", "real", "jokersfor", "fill", "group", "eights", "real", "legal", "fill", "jokersfor"]
+   "legend": ["legal", "real", "jokersfor", "fill", "joins", "eights", "real", "group", "fill", "joins"]
   },
   {
    "id": "card", "title": "Reading the card", "subtitle": "What wins, and what the letters mean", "tile": "dragon_soap", "skill": "card", "can": "Read any line on a card",
-   "review": ["suits", "like", "next", "missing", "which"],
+   "review": ["suits", "like", "next", "missing", "which", "aim", "mahjong"],
    "lessons": [
     { "title": "Fourteen tiles, one line", "steps": [
      { "say": "You win by matching all 14 tiles to one line on a card. Our card has 18 original lines in nine families, the same kinds of pattern you'll meet at a real table.", "pose": "welcome" },
@@ -107,9 +118,15 @@
      { "ask": "You're playing a concealed hand and someone throws a tile you need. It wouldn't win. What do you do?", "a": [["Let it go", "Concealed means you draw everything yourself, except the very last tile."], ["Call it", "That would show part of your hand and kill it."]] },
      { "ask": "Your concealed hand needs one last tile, and someone discards it. Can you take it?", "a": [["Yes, that's Mahjong", "Any hand, even a concealed one, may claim its winning tile."], ["No, I must draw it", "The last tile is the one exception."]] },
      "which", "real", "missing", "suits", "next"
+    ] },
+    { "title": "What could this become?", "steps": [
+     { "say": "A fresh rack looks like a jumble. Don't look for a perfect hand. Look for the one you're already closest to, and count the pairs you have.", "pose": "thinking" },
+     "aim*2",
+     { "say": "And at the other end of a hand, check twice before you say Mahjong. Every group must match, and no joker may sit in a pair.", "pose": "pointing" },
+     "mahjong*2", "aim", "mahjong"
     ] }
    ],
-   "legend": ["which", "missing", "suits", "next", "missing", "real", "like", "which", "missing", "fill"]
+   "legend": ["which", "missing", "suits", "next", "aim", "mahjong", "like", "which", "missing", "mahjong"]
   },
   {
    "id": "charleston", "title": "The Charleston", "subtitle": "Trading tiles before play", "tile": "wind_e", "skill": "charleston", "can": "Pass tiles without hurting your hand",
@@ -140,13 +157,17 @@
      { "ask": "Can one player stop the second Charleston?", "a": [["Yes, any player can", "It needs everyone's agreement, so stop it when your hand is already strong."], ["No, it always happens", "Only the first Charleston is required."]] },
      { "ask": "Which way does the second Charleston start?", "a": [["Left", "It runs the other way round: left, across, right."], ["Right", "That's the first Charleston."], ["Across", "Across is always in the middle."]] },
      "blind", "pass", "missing", "pass"
+    ] },
+    { "title": "Your first real Charleston", "game": { "level": "easy", "coach": true, "stop": "charleston" }, "steps": [
+     { "say": "Time for the real thing. Sit down with three practice players and trade tiles. I'll tell you what I think of every pass.", "pose": "welcome" },
+     { "say": "You have three hints if you need them. Score 95% or better and this lesson turns gold.", "pose": "pointing" }
     ] }
    ],
    "legend": ["pass", "blind", "pass", "which", "blind", "pass", "real", "pass"]
   },
   {
    "id": "turns", "title": "Taking turns", "subtitle": "Draw, think, discard", "tile": "dot_5", "skill": "discard", "can": "Choose a discard that costs nothing",
-   "review": ["discard", "safer"],
+   "review": ["discard", "safer", "guard"],
    "lessons": [
     { "title": "Draw one, discard one", "steps": [
      { "say": "East starts with 14 tiles and discards first. Then play moves to the right: draw one, discard one.", "pose": "welcome" },
@@ -166,13 +187,23 @@
     { "title": "A few turns in a row", "steps": [
      { "say": "No new rules this time. Take these one by one and look before you throw.", "pose": "welcome" },
      "discard", "safer", "discard", "pass", "discard"
+    ] },
+    { "title": "One hand, four choices", "steps": [
+     { "say": "Now follow one hand for a few turns. Choose what to build, then stay true to it with every discard.", "pose": "welcome" },
+     "scene:aim,throw,draw,draw",
+     { "say": "Other players leave clues. When someone shows a group, ask which hands use it, and don't hand them the rest.", "pose": "thinking" },
+     "guard*2"
+    ] },
+    { "title": "Your first whole hand", "game": { "level": "easy", "coach": true }, "steps": [
+     { "say": "This is a full hand, from the first pass to the last tile. I'm right beside you, and you have three hints.", "pose": "welcome" },
+     { "say": "Mahjong has luck in it. You can choose perfectly and still lose, so I only score your choices. 95% turns this lesson gold, win or lose.", "pose": "impressed" }
     ] }
    ],
-   "legend": ["discard", "safer", "discard", "missing", "discard", "safer", "discard", "discard"]
+   "legend": ["discard", "safer", "discard", "missing", "guard", "safer", "discard", "aim", "discard"]
   },
   {
    "id": "calling", "title": "Calling a discard", "subtitle": "When to say \"I'll take that\"", "tile": "bam_4", "skill": "calls", "can": "Know when to call and when to wait",
-   "review": ["cancall", "call"],
+   "review": ["cancall", "call", "mahjong"],
    "lessons": [
     { "title": "What you can call", "steps": [
      { "say": "When someone discards a tile you need, you may call it to complete a pung, kong or bigger. You place the group face up for everyone to see.", "pose": "welcome", "tiles": "B4 B4 B4" },
@@ -193,9 +224,18 @@
     { "title": "Call or let it go", "steps": [
      { "say": "Same question every time: does this bring me closer, and does my line survive it?", "pose": "welcome" },
      "call*2", "discard", "call", "cancall"
+    ] },
+    { "title": "Tempting, but no", "steps": [
+     { "say": "Being able to call isn't a reason to call. Sometimes the tile fits and you still want to let it go.", "pose": "thinking" },
+     "tempt", "call",
+     { "say": "Here's one hand with two calls along the way. Judge each one fresh.", "pose": "pointing" },
+     "scene:draw,call,draw,call", "mahjong", "tempt"
+    ] },
+    { "title": "Call it or not, for real", "game": { "level": "easy", "coach": true }, "steps": [
+     { "say": "A full hand again. This time watch every discard on the table. When one tempts you, check that your hand survives the call.", "pose": "welcome" }
     ] }
    ],
-   "legend": ["call", "cancall", "call", "discard", "call", "cancall", "call", "missing"]
+   "legend": ["call", "cancall", "tempt", "discard", "call", "mahjong", "call", "missing"]
   },
   {
    "id": "swaps", "title": "Winning back jokers", "subtitle": "Free jokers in plain sight", "tile": "joker", "skill": "jokers", "can": "Spot a free joker on the table",
@@ -214,13 +254,21 @@
     { "title": "Look before you throw", "steps": [
      { "say": "Before you throw a loose tile, look around the table. It might be worth a joker.", "pose": "thinking" },
      "swap", "discard", "swap", "safer", "swap", "real"
+    ] },
+    { "title": "What are they building?", "steps": [
+     { "say": "A face-up group gives you two things: maybe a joker to win back, and always a clue about the hand behind it.", "pose": "thinking" },
+     "guard", "swap", "guard",
+     "scene:draw,call,draw", "swap", "guard"
+    ] },
+    { "title": "Joker hunt", "game": { "level": "easy", "coach": true }, "steps": [
+     { "say": "Play a full hand and keep an eye on every face-up group. If you hold the real tile, a trade button appears on your turn.", "pose": "pointing" }
     ] }
    ],
-   "legend": ["swap", "fill", "swap", "discard", "swap", "real", "swap", "call"]
+   "legend": ["swap", "fill", "guard", "discard", "swap", "real", "guard", "call"]
   },
   {
    "id": "dead", "title": "Dead hands", "subtitle": "Knowing when it's over", "tile": "dragon_red", "skill": "dead", "can": "See when a hand can't be finished",
-   "review": ["alive", "target"],
+   "review": ["alive", "target", "shift"],
    "lessons": [
     { "title": "When a hand dies", "steps": [
      { "say": "A hand is dead when it can no longer be finished. The usual reason: a pair or single you need is gone.", "pose": "welcome" },
@@ -240,13 +288,20 @@
     { "title": "Pick a living hand", "steps": [
      { "say": "Check the discards first, then choose. A hand that looks close can already be gone.", "pose": "thinking" },
      "target*2", "alive", "safer", "target"
+    ] },
+    { "title": "Stay or switch?", "steps": [
+     { "say": "New discards can kill your plan, or somebody else's worry. Read what just landed, then decide. Often the right answer is to stay.", "pose": "thinking" },
+     "shift*2", "alive", "shift", "mahjong", "shift"
+    ] },
+    { "title": "Keep your hand alive", "game": { "level": "medium", "coach": true }, "steps": [
+     { "say": "These opponents are a little sharper. Before each choice, check that the tiles you need haven't already gone by.", "pose": "welcome" }
     ] }
    ],
-   "legend": ["target", "alive", "target", "alive", "call", "target", "alive", "target"]
+   "legend": ["target", "alive", "shift", "alive", "call", "target", "shift", "target"]
   },
   {
    "id": "pivot", "title": "The smart pivot", "subtitle": "Changing your mind well", "tile": "crak_5", "skill": "dead", "can": "Switch hands without losing ground",
-   "review": ["target", "discard"],
+   "review": ["target", "discard", "shift"],
    "lessons": [
     { "title": "Keep two plans", "steps": [
      { "say": "Good players hold two or three possible hands for as long as they can. When the table takes one away, they slide to the next.", "pose": "welcome" },
@@ -261,9 +316,20 @@
     { "title": "Slide, don't leap", "steps": [
      { "say": "In Free Play I mark your smart pivots in the review afterwards. They're my favorite thing to see.", "pose": "impressed" },
      "target", "call", "discard", "target", "discard"
+    ] },
+    { "title": "One hand, one twist", "steps": [
+     { "say": "Follow a single hand all the way. Somewhere in the middle the table changes. It's up to you whether your plan should.", "pose": "pointing" },
+     "scene:aim,throw,draw,shift,draw,call"
+    ] },
+    { "title": "When the table keeps moving", "steps": [
+     { "say": "This time the table changes twice. Don't switch just because something happened. Switch when the other hand is truly better.", "pose": "thinking" },
+     "scene:draw,shift,draw,shift,draw", "guard"
+    ] },
+    { "title": "Pivot when it's time", "game": { "level": "medium", "coach": true }, "steps": [
+     { "say": "A full hand with room to change your mind. I'll point out every smart pivot when we look back.", "pose": "impressed" }
     ] }
    ],
-   "legend": ["target", "discard", "call", "target", "alive", "discard", "target", "discard"]
+   "legend": ["target", "shift", "call", "target", "alive", "discard", "shift", "discard"]
   },
   {
    "id": "table", "title": "Ready for real friends", "subtitle": "Table manners and next steps", "tile": "dragon_green", "skill": "card", "can": "Sit down at a real table with confidence",
@@ -283,9 +349,19 @@
     { "title": "Dress rehearsal", "steps": [
      { "say": "Ask about house rules before you start, such as blanks. Then relax and enjoy it. You know more than you think!", "pose": "celebrating" },
      "pass", "target", "discard", "swap", "call", "alive"
+    ] },
+    { "title": "The whole story", "steps": [
+     { "say": "One hand, from the first plan to the last temptation. You've practiced every piece of this.", "pose": "impressed" },
+     "scene:aim,throw,draw,shift,draw,call", "guard", "mahjong"
+    ] },
+    { "title": "A game with your coach", "game": { "level": "medium", "coach": true }, "steps": [
+     { "say": "Play it like you would with friends. I'm here with three hints, but I don't think you'll need them.", "pose": "welcome" }
+    ] },
+    { "title": "A game on your own", "game": { "level": "medium", "coach": false }, "steps": [
+     { "say": "No tips and no hints this time. I'll keep quiet until the last tile, then we'll look back together.", "pose": "welcome" }
     ] }
    ],
-   "legend": ["pass", "every", "target", "discard", "swap", "which", "call", "alive", "blind", "discard"]
+   "legend": ["pass", "every", "aim", "discard", "swap", "which", "call", "shift", "blind", "mahjong", "discard"]
   }
  ]
 }

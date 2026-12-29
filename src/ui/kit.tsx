@@ -83,7 +83,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     </dialog>
   )
 }
-const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+export const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 /** Counts up to a number once `go` is true. `onStep` hears each tenth of the way. */
 export function useCount(to: number, go: boolean, ms = 900, onStep?: (n: number) => void): number {
   const [n, setN] = useState(0)
@@ -118,11 +118,12 @@ export function WeekStrip({ days, pop }: { days: StripDay[]; pop?: boolean }) {
   return <ol className={`week ${pop ? 'pop' : ''}`} aria-label={`${now + 1} of 7 days done`}>{days.map((d, i) => (
     <li key={d.key} className={`${d.state} ${pop && i === now ? 'new' : ''}`}><span>{d.state === 'done' ? '✓' : i === 6 ? <img src={asset('tiles/blank.png')} alt="Treat" /> : ''}</span><small>{d.letter}</small></li>))}</ol>
 }
-export function Meter({ label, value, was }: { label: string; value: number | null; was?: number | null }) {
+export function Meter({ label, value, was, right, of }: { label: string; value: number | null; was: number | null; right: number; of: number }) {
   return (
     <div className="meter">
-      <span>{label}</span><b>{value === null ? 'Not yet' : was !== null && was !== undefined && was !== value ? `${was}% to ${value}%` : `${value}%`}</b>
-      <div className="track" role="img" aria-label={`${label}: ${value ?? 0} percent`}><i style={{ width: `${value ?? 0}%` }} />{was !== null && was !== undefined && <u style={{ left: `${was}%` }} />}</div>
+      <span>{label}</span><b>{value === null ? 'Not yet' : `${value}%`}</b>
+      <div className="track" role="img" aria-label={`${label}: ${value ?? 0} percent`}><i style={{ width: `${value ?? 0}%` }} />{was !== null && <u style={{ left: `min(${was}%, 100% - 3px)` }} />}</div>
+      {value !== null && <small>{right} of your last {of} right{was === null || was === value ? '' : value > was ? `, up from ${was}% before` : `. Before those, ${was}%`}</small>}
     </div>
   )
 }

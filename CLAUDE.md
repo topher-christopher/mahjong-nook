@@ -16,7 +16,7 @@ Cozy American Mahjong trainer. A coach explains why each move was good or not. R
 ## Working notes
 
 - Commands: `npm run dev`, `npm test`, `npm run build`, `npm run build:tester`, `npm run check`.
-- New art: put originals in `art/source/`, then run `python3 tools/slice_art.py <part>` (needs pillow, numpy, scipy).
+- New art: put originals in `art/source/`, then run `python3 tools/slice_art.py <part>` (needs pillow, numpy, scipy). After re-slicing a coach, run `node tools/clean_edges.mjs` and open the page it prints once: it removes the pale fringe.
 - `python3 tools/compose_tiles.py [face]` rebuilds the 27 stand-in tile faces from the painted ones (also needs fonttools, brotli). It overwrites those PNGs, so never run it for a face that has a real painting.
 - Engine functions are pure and return new state; undo depends on that.
 - A stretch goal narrows the coach to one hand (`new Table(view, undefined, goal)`). A move that gives the goal up is judged by the whole card, and bots never see the goal.

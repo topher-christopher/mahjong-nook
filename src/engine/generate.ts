@@ -1,7 +1,7 @@
 /** Seeded question makers. The same seed gives everyone the same tiles. */
 import { LINES, lineTiles, type Line } from './card'
-import { BLANK, JOKER, KINDS, buildDeck, copiesOf, countKinds, tileName, type Kind } from './tiles'
-import { Table, callOptions, distinctHands, jokerSwaps, rankCalls, rankDiscards, rankPasses, rankBlind, type Exposure, type PublicView } from './coach_scorer'
+import { BLANK, JOKER, KINDS, buildDeck, copiesOf, countKinds, listNames, tileName, type Kind } from './tiles'
+import { Table, afterCall, callOptions, distinctHands, jokerSwaps, rankCalls, rankDiscards, rankPasses, rankBlind, winningLine, type Exposure, type PublicView } from './coach_scorer'
 import { groupName, lineName } from './judge'
 import { makeRng, pick, shuffle, type Rng } from './rng'
 import type { Challenge, QuizOption } from './challenge'
@@ -96,11 +96,59 @@ export function makeTarget(seed: string, base?: PublicView): Challenge {
   return { id: seed, skill: 'dead', type: 'target', view: made.view, options: made.options, title: 'Pick a target', prompt: 'Which hand should you aim for? Check the discards first.' }
 }
 
-export function makeCall(seed: string, base?: PublicView): Challenge {
+/** An open question: which hand is this rack already closest to? */
+export function makeAim(seed: string, base?: PublicView): Challenge {
   const rng = makeRng(seed)
-  const wantCall = rng() < 0.5
+  let tries = 0
+  const made = search(12, () => {
+    const close = base && tries < 1 ? 3 : 8
+    const view = base && tries++ < 1 ? base : midHand(rng, { have: 8 + Math.floor(rng() * 2), size: base?.rack.length ?? 13, discards: base ? 6 : 0 })
+    const tops = distinctHands(new Table(view).position().lines, 12)
+    const others = tops.slice(1).filter((e) => tops[0].ev - e.ev > close).map((e) => e.line)
+    return tops.length && others.length > 1 ? { view, options: shuffle([tops[0].line, ...others.slice(0, 2)], rng) } : null
+  }, () => true)
+  return { id: seed, skill: 'card', type: 'target', view: made.view, options: made.options, title: 'What are you building?', prompt: 'Which hand is this rack closest to?' }
+}
+
+/** You had a plan, then the table changed. About half the time the right answer is to stay. */
+export function makeShift(seed: string, base?: PublicView): Challenge {
+  const rng = makeRng(seed)
+  const wantSwitch = rng() < 0.5
+  let tries = 0
+  const made = search(24, () => {
+    // A given hand may only allow one of the two stories, so try the other before dealing new tiles.
+    const flip = !!base && tries >= 3 && tries < 7
+    const view = base && tries++ < 7 ? base : midHand(rng, { have: 8, size: 13, discards: 8 })
+    const tops = distinctHands(new Table(view).position().lines, 5)
+    if (tops.length < 2) return null
+    const plan = tops[0].line
+    if (wantSwitch === flip) {
+      const killed = killLine(view, plan, rng)
+      if (!killed) return null
+      const after = new Table(killed.view).position()
+      return { view: killed.view, was: view, options: [plan, killed.dead], ok: after.best!.line.hand.id === plan.hand.id }
+    }
+    const m = tops[0].missing.find((x) => !x.joker && x.live - x.n + 1 > 0 && x.live - x.n + 1 <= 3)
+    if (!m) return null
+    const next = { ...view, discards: [...view.discards, ...Array<Kind>(m.live - m.n + 1).fill(m.k)] }
+    const best = new Table(next).position().best
+    return best ? { view: next, was: view, options: [plan, best.line], ok: best.line.hand.id !== plan.hand.id } : null
+  }, (m) => m.ok)
+  const count = countKinds(made.view.discards), old = countKinds(made.was.discards)
+  const fresh = count.flatMap((n, k) => Array<Kind>(Math.max(0, n - old[k])).fill(k))
+  return {
+    id: seed, skill: 'dead', type: 'target', view: made.view, options: made.options, labels: ['Stay with', 'Switch to'], title: 'Stay or switch?',
+    prompt: `You were building ${lineName({ line: made.options[0] })}. New on the table since then: ${listNames(fresh)}. Stay or switch?`,
+  }
+}
+
+export function makeCall(seed: string, base?: PublicView, want?: 'take' | 'leave'): Challenge {
+  const rng = makeRng(seed)
+  const wantCall = want ? want === 'take' : rng() < 0.5
+  let tries = 0
   const made = search(14, () => {
-    const view = base ?? midHand(rng, { have: 9, size: 13, discards: 10 })
+    // A rack with nothing to call can't make a question, so give up on it and deal another.
+    const view = base && tries++ < 14 ? base : midHand(rng, { have: 9, size: 13, discards: 10 })
     const t = new Table(view)
     const kinds = shuffle(Array.from({ length: BLANK - 1 }, (_, k) => k).filter((k) => copiesOf(k) - t.rack[k] - t.seen[k] > 0 && callOptions(view.rack, k).some((o) => o.jokers === 0)), rng)
     if (!kinds.length) return null
@@ -119,10 +167,10 @@ export function makeJokerQuiz(seed: string, style: 'fill' | 'swap'): Challenge {
     const describe = (kinds: Kind[]) => (new Set(kinds).size > 1 ? 'The mixed group' : `The ${kinds.length === 2 ? 'pair' : groupName(kinds.length)} of ${tileName(kinds[0])}s`)
     const no = line.groups.filter((g, i, all) => !g.joker && all.findIndex((x) => !x.joker && describe(x.kinds) === describe(g.kinds)) === i)
     const options: QuizOption[] = [
-      { label: describe(yes.kinds), tiles: yes.kinds, correct: true, why: `Jokers can stand in for any tile in a group of three or more matching tiles, like this ${groupName(yes.kinds.length)}.` },
-      ...shuffle(no, rng).slice(0, 2).map((g) => ({ label: describe(g.kinds), tiles: g.kinds, correct: false, why: new Set(g.kinds).size > 1 ? 'Those are single tiles side by side, not a matching group, so every one must be real.' : 'Jokers are never allowed in a pair.' })),
+      { label: describe(yes.kinds), tiles: yes.kinds, correct: true, why: `This part is finished at ${yes.kinds.length} matching tiles. Any group of three or more can use a joker.` },
+      ...shuffle(no, rng).slice(0, 2).map((g) => ({ label: describe(g.kinds), tiles: g.kinds, correct: false, why: new Set(g.kinds).size > 1 ? 'Those are single tiles side by side, not a matching group, so every one must be real.' : 'This part is finished at two tiles. That makes it a pair, and pairs are always real.' })),
     ]
-    return { id: seed, skill: 'jokers', type: 'quiz', view: emptyView(), title: 'Joker spot', prompt: `You're playing ${lineName({ line })} and draw a joker. Where can it go?`, options: shuffle(options, rng) }
+    return { id: seed, skill: 'jokers', type: 'quiz', view: emptyView(), title: 'Joker spot', prompt: `These are parts of ${lineName({ line })}, a hand on our card. You draw a joker. Which part can it join?`, options: shuffle(options, rng) }
   }
   const ks = shuffle(Array.from({ length: 34 }, (_, k) => k), rng)
   const [a, b, c, d] = ks
@@ -138,6 +186,53 @@ export function makeJokerQuiz(seed: string, style: 'fill' | 'swap'): Challenge {
   return { id: seed, skill: 'jokers', type: 'quiz', showTable: true, view, title: 'Free joker', prompt: "It's your turn. Which of your tiles can you trade for a joker?", options: shuffle(options, rng) }
 }
 
+/* ---------- Scenes: one hand, several linked choices ---------- */
+
+/** The table after the coach's discard. */
+function step(view: PublicView): PublicView {
+  const k = rankDiscards(view)[0].move, rack = [...view.rack]
+  rack.splice(rack.indexOf(k), 1)
+  return { ...view, rack, discards: [...view.discards, k] }
+}
+/** A random unseen tile, leaning toward ones that help so the hand moves along. */
+function draw(view: PublicView, rng: Rng): Kind {
+  const t = new Table(view)
+  const useful = new Set((t.position().best?.missing ?? []).filter((m) => m.live > 0).map((m) => m.k))
+  const live = (k: Kind) => copiesOf(k) - t.rack[k] - t.seen[k]
+  return pick(Array.from({ length: BLANK }, (_, k) => k).flatMap((k) => Array<Kind>(Math.max(0, live(k)) * (useful.has(k) ? 6 : 1)).fill(k)), rng)
+}
+export const BEATS = ['aim', 'throw', 'draw', 'shift', 'call'] as const
+export type Beat = typeof BEATS[number]
+/**
+ * A short story: each question carries on from the coach's answer to the one before. Every beat is
+ * worked out only when it's reached, because some take a moment.
+ */
+export function buildScene(seed: string, beats: Beat[]): (() => Challenge)[] {
+  const made: { c: Challenge; next: PublicView }[] = []
+  const at = (i: number): { c: Challenge; next: PublicView } => (made[i] ??= tell(i))
+  const tell = (i: number): { c: Challenge; next: PublicView } => {
+    const s = `${seed}:${i}`, rng = makeRng(`${s}:tell`), beat = beats[i]
+    const big = beat === 'aim' || beat === 'throw'
+    const view = i ? at(i - 1).next : midHand(rng, { have: 8, size: big ? 14 : 13, discards: 6 })
+    // Now and then a rack has nothing to ask about, and the question comes with new tiles. Say so.
+    const same = (c: Challenge): Challenge => (!i || c.view.rack.join() === view.rack.join() ? c : { ...c, prompt: `Here's a new hand. ${c.prompt}` })
+    if (beat === 'aim') { const c = same(makeAim(s, view)); return { c, next: c.view } }
+    if (beat === 'throw') { const c = makeDiscard(s, view); return { c, next: step(c.view) } }
+    if (beat === 'shift') { const c = same(makeShift(s, view)); return { c, next: c.view } }
+    if (beat === 'call') {
+      const c = same(makeCall(s, view)) as Extract<Challenge, { type: 'call' }>
+      const best = rankCalls(c.view, c.offered)[0].move
+      return { c, next: best.type === 'call' ? step(afterCall(c.view, c.offered, best.option)) : c.view }
+    }
+    let k = draw(view, rng)
+    // A winning draw would make "what goes now?" the wrong question.
+    for (let n = 0; n < 40 && winningLine([...view.rack, k], view.exposures[0]); n++) k = draw(view, rng)
+    const c = { ...makeDiscard(s, { ...view, rack: [...view.rack, k], wallCount: Math.max(1, view.wallCount - 4) }), drawn: k, title: 'You draw', prompt: `You draw ${tileName(k)}. What goes now?` } as Challenge
+    return { c, next: step(c.view) }
+  }
+  return beats.map((_, i) => () => at(i).c)
+}
+
 /* ---------- Daily ---------- */
 
 export interface Daily { key: string; num: number; steps: Challenge[] }
@@ -148,17 +243,9 @@ export function buildDaily(key: string, num: number): Daily {
   const target = makeTarget(s('target'))
   const first = makeDiscard(s('d1'), target.view)
   // Everyone continues from the coach's move, so everyone sees the same tiles all day.
-  const step = (view: PublicView): PublicView => { const k = rankDiscards(view)[0].move; const rack = [...view.rack]; rack.splice(rack.indexOf(k), 1); return { ...view, rack, discards: [...view.discards, k] } }
   const rng = makeRng(s('draw'))
-  const draw = (view: PublicView): Kind => {
-    const t = new Table(view)
-    const useful = new Set(t.position().best!.missing.filter((m) => m.live > 0).map((m) => m.k))
-    const live = (k: Kind) => copiesOf(k) - t.rack[k] - t.seen[k]
-    const pool = Array.from({ length: BLANK }, (_, k) => k).flatMap((k) => Array<Kind>(Math.max(0, live(k)) * (useful.has(k) ? 6 : 1)).fill(k))
-    return pick(pool, rng)
-  }
   const after1 = step(target.view)
-  const drawn = draw(after1)
+  const drawn = draw(after1, rng)
   const second: Challenge = { ...makeDiscard(s('d2'), { ...after1, rack: [...after1.rack, drawn], wallCount: after1.wallCount - 4 }), drawn, prompt: `You draw ${tileName(drawn)}. What goes now?` } as Challenge
   const call = makeCall(s('call'), step(second.view))
   return {

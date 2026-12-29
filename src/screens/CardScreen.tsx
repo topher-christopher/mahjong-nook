@@ -61,7 +61,7 @@ export function CardList({ view, goal, onGoal }: { view: PublicView | null; goal
   }, [status, family])
   return (
     <div className="card-list">
-      <section className="panel tally"><p><b>{winCount(wins)} of {CARD.hands.length}</b> hands won in Free Play</p><Bar label="Hands won" value={winCount(wins)} max={CARD.hands.length} /></section>
+      <section className="panel tally"><p><b>{winCount(wins)} of {CARD.hands.length}</b> hands won at the table</p><Bar label="Hands won" value={winCount(wins)} max={CARD.hands.length} /></section>
       <p>{view ? 'Every winning hand, and how close your tiles are to each.' : `The ${CARD.hands.length} winning hands. While you play, this page also shows how close you are to each one.`}</p>
       <HowToRead />
       {pick && onGoal && <div className="panel goals">

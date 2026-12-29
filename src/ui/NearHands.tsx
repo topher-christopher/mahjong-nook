@@ -13,7 +13,7 @@ export function NearHands({ hands, goal, view, onOpen }: { hands: LineEval[]; go
   )
 }
 
-export function NeedList({ hands, view, goal, onGoal }: { hands: LineEval[]; view: PublicView; goal?: string; onGoal: (hand: string) => void }) {
+export function NeedList({ hands, view, goal, onGoal }: { hands: LineEval[]; view: PublicView; goal?: string; onGoal?: (hand: string) => void }) {
   return (
     <div className="card-list">
       <p className="fine">Bright tiles are yours. Faded tiles are the ones you still need. J means your joker covers it, and a gold outline means jokers are allowed.</p>
@@ -26,7 +26,7 @@ export function NeedList({ hands, view, goal, onGoal }: { hands: LineEval[]; vie
             {real && <p><b>Need the real tile:</b> {real}.</p>}
             {any && <p><b>Need, or use a joker:</b> {any}.</p>}
             <p className="quiet">{hand.concealed ? "Concealed: you can't call discards for this one until the winning tile." : 'Open: you can call discards for the gold groups.'} {hand.coachTag}</p>
-            {goal !== hand.id && <button className="link start" aria-label={`Make ${hand.name} my goal`} onClick={() => onGoal(hand.id)}>{goal ? 'Switch to this goal' : 'Make this my goal'}</button>}
+            {onGoal && goal !== hand.id && <button className="link start" aria-label={`Make ${hand.name} my goal`} onClick={() => onGoal(hand.id)}>{goal ? 'Switch to this goal' : 'Make this my goal'}</button>}
           </article>
         )
       })}

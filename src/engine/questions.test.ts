@@ -3,10 +3,13 @@ import { judge, type Answer, type Challenge } from './challenge'
 import { MAKERS, fits, type Maker } from './questions'
 import { LINES } from './card'
 import { winningLine } from './coach_scorer'
-import { legalTable } from './generate'
-import { JOKER, copiesOf } from './tiles'
+import { BEATS, buildScene, legalTable } from './generate'
+import { rankCalls, Table } from './coach_scorer'
+import { JOKER, copiesOf, tileName } from './tiles'
 
-const SLOW: Maker[] = ['pass', 'blind', 'discard', 'call', 'target']
+const NAMED = Array.from({ length: JOKER }, (_, k) => k)
+
+const SLOW: Maker[] = ['pass', 'blind', 'discard', 'call', 'tempt', 'target', 'aim', 'shift']
 const answers = (c: Challenge): Answer[] => (c.type === 'quiz' ? c.options.map((_, index) => ({ type: 'quiz', index })) : c.type === 'tap' ? c.options.map((_, i) => ({ type: 'tap', picks: [i] })) : [])
 
 describe('question makers', () => {
@@ -56,6 +59,57 @@ describe('question makers', () => {
       expect(c.options.filter((o) => good.has(o.hand!))).toHaveLength(1)
     }
   })
+  it('"Is it Mahjong?" agrees with the rules engine', () => {
+    const seen = new Set<string>()
+    for (let i = 0; i < 200; i++) {
+      const c = MAKERS.mahjong(`h${i}`)
+      if (c.type !== 'quiz') throw new Error()
+      const right = c.options.find((o) => o.correct)!.label
+      seen.add(right)
+      expect(c.show).toHaveLength(13)
+      // The discard is named in the prompt; put it back and ask the engine.
+      const wins = NAMED.filter((k) => c.prompt.includes(`discards ${/^[aeiou8]/i.test(tileName(k)) ? 'an' : 'a'} ${tileName(k)}.`)).some((k) => !!winningLine([...c.show!, k], []))
+      expect(wins, c.prompt).toBe(right.startsWith('Yes'))
+    }
+    expect(seen.size).toBe(3)
+  })
+  it('stay-or-switch goes both ways, with one clearly right answer', () => {
+    const right = { stay: 0, move: 0 }
+    for (let i = 0; i < 24; i++) {
+      const c = MAKERS.shift(`s${i}`)
+      if (c.type !== 'target') throw new Error()
+      const ok = c.options.map((_, index) => judge(c, { type: 'target', index }).grade === 'Best')
+      expect(ok.filter(Boolean), c.prompt).toHaveLength(1)
+      ok[0] ? right.stay++ : right.move++
+    }
+    expect(Math.min(right.stay, right.move)).toBeGreaterThan(4)
+  }, 60000)
+  it('a tempting call is nearly always one to let go', () => {
+    let leave = 0
+    for (let i = 0; i < 20; i++) { const c = MAKERS.tempt(`t${i}`); if (c.type === 'call' && rankCalls(c.view, c.offered)[0].move.type === 'pass') leave++ }
+    expect(leave).toBeGreaterThan(17)
+  }, 60000)
+  it('the riskiest throw really is riskier than the others', () => {
+    for (let i = 0; i < 100; i++) {
+      const c = MAKERS.guard(`g${i}`)
+      if (c.type !== 'quiz') throw new Error()
+      const t = new Table(c.view)
+      for (const o of c.options) expect(t.dangerOf(o.tiles![0]) > 0.5).toBe(o.correct)
+    }
+  })
+  it('a scene follows one legal hand from beat to beat', () => {
+    let moved = 0
+    for (let i = 0; i < 12; i++) {
+      const beats = [...BEATS.slice(0, 3), 'shift', 'draw', 'call', 'draw'] as typeof BEATS[number][]
+      const cs = buildScene(`scene${i}`, beats).map((f) => f())
+      cs.forEach((c, n) => {
+        expect(legalTable(c.view), `${i} ${beats[n]}`).toBe(true)
+        expect(c.prompt).not.toMatch(/undefined|NaN/)
+        if (c.prompt.startsWith("Here's a new hand")) moved++
+      })
+    }
+    expect(moved).toBeLessThan(6)
+  }, 90000)
   it('never calls a pair with a joker legal', () => {
     for (let i = 0; i < 200; i++) {
       const c = MAKERS.legal(`l${i}`)
