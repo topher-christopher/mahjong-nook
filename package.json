@@ -12,6 +12,7 @@
     "test": "vitest run",
     "build": "tsc --noEmit && vite build && node tools/check_release.mjs",
     "build:tester": "tsc --noEmit && vite build --mode tester --outDir dist-tester",
+    "build:early": "tsc --noEmit && vite build --mode early",
     "preview": "vite preview --host",
     "check": "npm run test && npm run build"
   },

@@ -1,25 +1,30 @@
-/** One question format shared by drills, the daily, the weekly check-in and lesson quizzes. */
+/** One question format shared by lessons, drills, the daily deal and hand reviews. */
 import type { Line } from './card'
-import type { Kind } from './tiles'
+import { listNames, tileName, type Kind } from './tiles'
 import { winningLine, type CallMove, type PublicView } from './coach_scorer'
 import { callLabel, judgeCall, judgeDiscard, judgePass, judgeTargets, lineName, type Verdict } from './judge'
 
-export type Skill = 'charleston' | 'jokers' | 'dead' | 'discard'
+export type Skill = 'tiles' | 'jokers' | 'card' | 'charleston' | 'discard' | 'calls' | 'dead'
 export const SKILLS: Record<Skill, { name: string; tip: string }> = {
-  charleston: { name: 'Charleston Passing', tip: 'Choosing three tiles that cost you nothing' },
+  tiles: { name: 'Knowing the Tiles', tip: 'Naming any tile at a glance and counting copies' },
   jokers: { name: 'Joker Rules', tip: 'Where jokers can and cannot go' },
-  dead: { name: 'Dead-Hand Radar', tip: 'Spotting hands that can no longer be finished' },
+  card: { name: 'Reading the Card', tip: 'Seeing which tiles a line is asking for' },
+  charleston: { name: 'Charleston Passing', tip: 'Choosing three tiles that cost you nothing' },
   discard: { name: 'Discard Efficiency', tip: 'Throwing the tile that costs the least' },
+  calls: { name: 'Calling', tip: 'Knowing when to take a discard and when to let it go' },
+  dead: { name: 'Dead-Hand Radar', tip: 'Spotting hands that can no longer be finished' },
 }
 
-interface Base { id: string; skill: Skill; title: string; prompt: string; view: PublicView; takeaway?: string; free?: boolean; /** Stretch goal to judge against. */ goal?: string }
-export interface QuizOption { label: string; tiles?: Kind[]; correct: boolean; why: string }
+interface Base { id: string; skill: Skill; title: string; prompt: string; view: PublicView; takeaway?: string; free?: boolean; /** Stretch goal to judge against. */ goal?: string; /** Hides the corner labels, which would give the answer away. */ bare?: boolean }
+export interface QuizOption { label: string; tiles?: Kind[]; /** Shows this card hand under the label. */ hand?: string; correct: boolean; why: string }
 export type Challenge = Base & (
   | { type: 'pass'; blindAllowed: boolean }
   | { type: 'discard'; drawn?: Kind }
   | { type: 'call'; offered: Kind; from: number }
   | { type: 'target'; options: Line[] }
-  | { type: 'quiz'; options: QuizOption[]; showTable?: boolean }
+  | { type: 'quiz'; options: QuizOption[]; showTable?: boolean; show?: Kind[]; showHand?: string }
+  | { type: 'tap'; options: Kind[]; right: number[]; why: string }
+  | { type: 'match'; pairs: [Kind, string][]; why: string }
 )
 export type Answer =
   | { type: 'pass'; own: Kind[]; blind: number }
@@ -28,6 +33,13 @@ export type Answer =
   | { type: 'win' }
   | { type: 'target'; index: number }
   | { type: 'quiz'; index: number }
+  | { type: 'tap'; picks: number[] }
+  | { type: 'match'; misses: number }
+
+/** A wrong answer in a lesson. "Okay" choices are still fine, just not the best one. */
+export const isChombo = (v: Verdict) => v.grade === 'Mistake' || v.grade === 'Suboptimal'
+const plain = (ok: boolean, chosen: string, best: string, why: string, accuracy = ok ? 100 : 0): Verdict =>
+  ({ grade: ok ? 'Best' : 'Mistake', delta: ok ? 0 : 1, accuracy, chosen, best, bestKinds: [], why, keep: [], target: null, chosenTarget: null, dead: false, swing: 1 })
 
 export function judge(c: Challenge, a: Answer): Verdict {
   if (c.type === 'pass' && a.type === 'pass') return judgePass(c.view, a.own, a.blind, c.blindAllowed, c.goal)
@@ -52,5 +64,14 @@ export function judge(c: Challenge, a: Answer): Verdict {
       why: mine.correct ? mine.why : `${mine.why} ${right.why}`, keep: [], target: null, chosenTarget: null, dead: false, swing: 1,
     }
   }
+  if (c.type === 'tap' && a.type === 'tap') {
+    const right = c.right.map((i) => c.options[i])
+    const missed = c.right.filter((i) => !a.picks.includes(i)).map((i) => c.options[i])
+    const extra = a.picks.filter((i) => !c.right.includes(i)).map((i) => c.options[i])
+    const ok = !missed.length && !extra.length
+    const slip = c.right.length === 1 && extra.length ? `That's the ${tileName(extra[0])}. ` : `${extra.length ? `${listNames(extra)} ${extra.length > 1 ? "don't" : "doesn't"} belong. ` : ''}${missed.length ? `You missed ${listNames(missed)}. ` : ''}`
+    return plain(ok, listNames(a.picks.map((i) => c.options[i])), listNames(right), `${slip}${c.why}`)
+  }
+  if (c.type === 'match' && a.type === 'match') return plain(!a.misses, `${a.misses} missed`, 'All matched', a.misses ? `All matched, with ${a.misses} ${a.misses === 1 ? 'mix-up' : 'mix-ups'} on the way. ${c.why}` : c.why, Math.max(0, 100 - 25 * a.misses))
   throw new Error('Answer does not fit the question')
 }

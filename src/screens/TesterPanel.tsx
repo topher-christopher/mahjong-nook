@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { COACHES } from '../config/coaches'
-import { addDays, weekKey } from '../engine/calendar'
+import { addDays } from '../engine/calendar'
+import { FREE_SECTIONS, SECTIONS, lessonsOf } from '../engine/path'
 import { todayKey, useStore } from '../store'
 import { Sheet, Toggle } from '../ui/kit'
 
@@ -10,9 +11,10 @@ export function TesterPanel() {
   const [open, setOpen] = useState(false)
   const today = todayKey(s)
   const sample = () => s.set({
-    checkins: { ...s.checkins, [addDays(weekKey(today), -14)]: { accuracy: 54, skills: { charleston: 45, jokers: 60, dead: 40, discard: 70 } }, [addDays(weekKey(today), -7)]: { accuracy: 74, skills: { charleston: 68, jokers: 80, dead: 65, discard: 82 } } },
-    daily: { ...s.daily, ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => [addDays(today, -n), { accuracy: 70 + n * 3, pivots: 1, dead: 0 }])) },
+    skills: { tiles: [...Array(8).fill(60), ...Array(12).fill(92)], jokers: [...Array(8).fill(50), ...Array(12).fill(75)], card: Array(6).fill(50), charleston: Array(6).fill(80) },
+    days: { ...s.days, ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [addDays(today, -n), 1])) }, tiles: s.tiles + 120,
   })
+  const finish = (n: number) => s.set({ marks: { ...s.marks, ...Object.fromEntries(SECTIONS.slice(0, n).flatMap(lessonsOf).map((l) => [l.id, { best: l.number === 2 && l.at > 0 ? 2 : 0, tries: 1 }])) } })
   return <>
     <button className="tester" onClick={() => setOpen(true)}>Tester tools</button>
     {open && <Sheet title="Tester tools" onClose={() => setOpen(false)}>
@@ -24,6 +26,8 @@ export function TesterPanel() {
       <div className="row">{COACHES.map((c) => <button key={c.id} className="btn alt" aria-pressed={s.coach === c.id} onClick={() => { s.setTester({ coaches: true }); s.set({ coach: c.id }) }}>{c.name}</button>)}</div>
       <h3>Date: {today}</h3>
       <div className="row"><button className="btn alt" onClick={() => s.setTester({ dayOffset: s.tester.dayOffset + 1 })}>Next day</button><button className="btn alt" onClick={() => s.setTester({ dayOffset: s.tester.dayOffset + 7 })}>Next week</button><button className="btn alt" onClick={() => s.setTester({ dayOffset: 0 })}>Real date</button></div>
+      <h3>Path</h3>
+      <div className="row"><button className="btn alt" onClick={() => finish(1)}>Finish section 1</button><button className="btn alt" onClick={() => finish(FREE_SECTIONS)}>Finish the free path</button></div>
       <h3>Data</h3>
       <div className="row"><button className="btn alt" onClick={sample}>Add sample progress</button><button className="btn alt" onClick={() => { s.reset(); setOpen(false) }}>Reset everything</button></div>
     </Sheet>}

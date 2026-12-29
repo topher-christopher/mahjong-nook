@@ -8,7 +8,7 @@ export interface Coach {
   style: string
   hello: string
   cheers: Record<Grade, string>
-  unlock?: { stat: 'drills' | 'hands'; need: number; text: string }
+  unlock?: { stat: 'lessons' | 'hands'; need: number; text: string }
 }
 export const COACHES: Coach[] = [
   {
@@ -16,7 +16,7 @@ export const COACHES: Coach[] = [
     cheers: { Best: 'Yes! Just what I would do.', Strong: 'Nice one!', Okay: 'Not bad at all.', Suboptimal: 'Ooh, sneaky one.', Mistake: "That's a trap! Let's look." },
   },
   {
-    id: 'owl', name: 'Owl', style: 'Patient, precise, loves counting tiles', hello: 'Good to see you. Shall we take our time?', unlock: { stat: 'drills', need: 5, text: 'Finish 5 drills' },
+    id: 'owl', name: 'Owl', style: 'Patient, precise, loves counting tiles', hello: 'Good to see you. Shall we take our time?', unlock: { stat: 'lessons', need: 5, text: 'Finish 5 lessons' },
     cheers: { Best: 'Beautifully reasoned.', Strong: 'A sound choice.', Okay: 'Reasonable, though not ideal.', Suboptimal: 'Let us count that again.', Mistake: 'A common slip. Here is why.' },
   },
   {

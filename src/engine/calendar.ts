@@ -26,3 +26,20 @@ export function streak(done: Iterable<string>, today: string): { days: number; d
   }
   return { days, doneToday, rested: rested && days > 0 }
 }
+
+export interface StripDay { key: string; letter: string; state: 'done' | 'today' | 'ahead' }
+/** The current week of a streak: days already done, today, and what's left until the seventh-day treat. */
+export function weekStrip(done: Iterable<string>, today: string): StripDay[] {
+  const list = [...done]
+  const { days, doneToday } = streak(list, today)
+  const filled = doneToday ? ((days - 1) % 7) + 1 : days % 7
+  const past = filled ? [...new Set(list)].filter((d) => d <= today).sort().slice(-filled) : []
+  const next = Array.from({ length: 7 - filled }, (_, i) => addDays(today, i + (doneToday ? 1 : 0)))
+  const letter = (key: string) => 'MTWTFSS'[(dayIndex(key) + 3) % 7]
+  return [...past.map((key) => ({ key, letter: letter(key), state: 'done' as const })), ...next.map((key) => ({ key, letter: letter(key), state: key === today ? 'today' as const : 'ahead' as const }))]
+}
+/** Official cards usually arrive around the first of April. The exact day varies from year to year. */
+export function nextCard(today: string): { year: number; days: number } {
+  const y = Number(today.slice(0, 4)), year = today < `${y}-04-01` ? y : y + 1
+  return { year, days: dayIndex(`${year}-04-01`) - dayIndex(today) }
+}

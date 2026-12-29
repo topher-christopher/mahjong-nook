@@ -108,7 +108,7 @@ export function makeCall(seed: string, base?: PublicView): Challenge {
     return scored.find((x) => x.call === wantCall && x.gap > 2) ?? scored[0]
   }, (m) => m.call === wantCall && m.gap > 2)
   const from = 1 + Math.floor(rng() * 3)
-  return { id: seed, skill: 'dead', type: 'call', view: made.v, offered: made.k, from, title: 'Call or let it go?', prompt: `An opponent discards ${tileName(made.k)}. What do you do?` }
+  return { id: seed, skill: 'calls', type: 'call', view: made.v, offered: made.k, from, title: 'Call or let it go?', prompt: `An opponent discards ${tileName(made.k)}. What do you do?` }
 }
 
 export function makeJokerQuiz(seed: string, style: 'fill' | 'swap'): Challenge {
@@ -116,8 +116,8 @@ export function makeJokerQuiz(seed: string, style: 'fill' | 'swap'): Challenge {
   if (style === 'fill') {
     const line = pick(LINES.filter((l) => l.flexible.length && l.naturals.length), rng)
     const yes = pick(line.groups.filter((g) => g.joker), rng)
-    const no = line.groups.filter((g) => !g.joker)
     const describe = (kinds: Kind[]) => (new Set(kinds).size > 1 ? 'The mixed group' : `The ${kinds.length === 2 ? 'pair' : groupName(kinds.length)} of ${tileName(kinds[0])}s`)
+    const no = line.groups.filter((g, i, all) => !g.joker && all.findIndex((x) => !x.joker && describe(x.kinds) === describe(g.kinds)) === i)
     const options: QuizOption[] = [
       { label: describe(yes.kinds), tiles: yes.kinds, correct: true, why: `Jokers can stand in for any tile in a group of three or more matching tiles, like this ${groupName(yes.kinds.length)}.` },
       ...shuffle(no, rng).slice(0, 2).map((g) => ({ label: describe(g.kinds), tiles: g.kinds, correct: false, why: new Set(g.kinds).size > 1 ? 'Those are single tiles side by side, not a matching group, so every one must be real.' : 'Jokers are never allowed in a pair.' })),
@@ -136,17 +136,6 @@ export function makeJokerQuiz(seed: string, style: 'fill' | 'swap'): Challenge {
   ]
   if (jokerSwaps(view).length !== 1) throw new Error('Swap quiz must have one answer')
   return { id: seed, skill: 'jokers', type: 'quiz', showTable: true, view, title: 'Free joker', prompt: "It's your turn. Which of your tiles can you trade for a joker?", options: shuffle(options, rng) }
-}
-
-/* ---------- Weekly check-in ---------- */
-
-export function buildCheckIn(week: string): Challenge[] {
-  const s = (n: number) => `check:${week}:${n}`
-  const list = [
-    makePass(s(1)), makeDiscard(s(2)), makeJokerQuiz(s(3), 'fill'), makeTarget(s(4)), makePass(s(5), true, makeRng(s(5))() < 0.5),
-    makeDiscard(s(6)), makeJokerQuiz(s(7), 'swap'), makeCall(s(8)), makePass(s(9)), makeDiscard(s(10)),
-  ]
-  return list
 }
 
 /* ---------- Daily ---------- */

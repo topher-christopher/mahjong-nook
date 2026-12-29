@@ -12,6 +12,7 @@ import { awayText, callLabel, groupName, lineName } from '../engine/judge'
 import { BLANK, JOKER, listNames, sortTiles, tileName } from '../engine/tiles'
 import { play, type Sound } from '../platform/sound'
 import { TESTER } from '../platform/tester'
+import { finishHand } from '../engine/progress'
 import { goalsReady, newlyUnlocked, reviewsLeft, todayKey, useStore } from '../store'
 import { ChallengeView } from '../ui/ChallengeView'
 import { CoachImg, CoachSays, Page, Sheet, TileFace, TileRow, Toggle, asset, go, markKinds, poseFor, poseForScore } from '../ui/kit'
@@ -68,7 +69,7 @@ function TableScreen({ g }: { g: GameState }) {
     s.set({ game: next })
     if (next.phase === 'over' && g.phase !== 'over') {
       const { hands, wins, tried, counted } = recordHand(before, next.seed, next.result?.seat === YOU ? next.result.line!.hand.id : null)
-      s.set({ hands, wins, tried, counted })
+      s.set({ hands, wins, tried, counted, ...(hands.played > before.hands.played ? finishHand(before, todayKey(before)) : {}) })
       const u = newlyUnlocked(before, useStore.getState())
       if (u) setUnlocked(u)
       play('chord', sound)
@@ -206,7 +207,7 @@ function TableScreen({ g }: { g: GameState }) {
 function replayOf(m: MoveLog): Challenge {
   const base = { id: m.when, title: m.goal ? `Goal: ${handById(m.goal).name}` : 'Try it again', view: m.view, goal: m.goal }
   if (m.kind === 'pass') return { ...base, skill: 'charleston', type: 'pass', blindAllowed: PASSES.some((p) => p.name === m.when && p.blind), prompt: `${m.when}. Which three would you pass now?` }
-  if (m.kind === 'call') return { ...base, skill: 'dead', type: 'call', offered: m.offered!, from: Math.max(1, SEAT_NAMES.findIndex((n) => m.when.startsWith(n))), prompt: 'Same discard, second chance.' }
+  if (m.kind === 'call') return { ...base, skill: 'calls', type: 'call', offered: m.offered!, from: Math.max(1, SEAT_NAMES.findIndex((n) => m.when.startsWith(n))), prompt: 'Same discard, second chance.' }
   return { ...base, skill: 'discard', type: 'discard', prompt: 'Same rack, second chance. What goes?' }
 }
 

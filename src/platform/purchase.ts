@@ -3,5 +3,6 @@
  * "unavailable" so the app can never pretend a payment happened.
  */
 export type PurchaseResult = 'purchased' | 'cancelled' | 'unavailable'
-export const buyFoundingUnlock = async (): Promise<PurchaseResult> => 'unavailable'
+/** `off` is the discount the player earned, so the store can charge the matching product. */
+export const buyFoundingUnlock = async (_off: number): Promise<PurchaseResult> => 'unavailable'
 export const restorePurchases = async (): Promise<PurchaseResult> => 'unavailable'

@@ -1,19 +1,27 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { callOptions, canPass, winningLine } from '../engine/coach_scorer'
 import { callLabel, lineName } from '../engine/judge'
-import { judge, type Answer, type Challenge } from '../engine/challenge'
+import { isChombo, judge, type Answer, type Challenge } from '../engine/challenge'
 import type { Verdict } from '../engine/judge'
 import { tileName, type Kind, type Tile } from '../engine/tiles'
 import { coachById } from '../config/coaches'
 import { useStore } from '../store'
 import { play } from '../platform/sound'
-import { CoachSays, TileFace, TileRow, markKinds, poseFor } from './kit'
+import { Bare, CoachSays, TileFace, TileRow, markKinds, poseFor } from './kit'
 import { Rack } from './Rack'
 import { Discards, Exposures } from './TableInfo'
-import { LineTiles } from './HandLine'
+import { LineTiles, SpecTiles } from './HandLine'
+import { MatchGrid, TapGrid } from './TileQuestions'
+import { handById } from '../engine/card'
 
 /** Asks one question, grades it on the spot and explains why. */
-export function ChallengeView({ c, onDone, next = 'Continue', extra }: { c: Challenge; onDone: (v: Verdict) => void; next?: string; extra?: ReactNode }) {
+interface Props {
+  c: Challenge; onDone: (v: Verdict) => void; next?: string; extra?: ReactNode
+  /** In a lesson: right answers in a row so far. Misses are called chombos. */
+  combo?: number
+  onVerdict?: (v: Verdict) => void
+}
+export function ChallengeView({ c, onDone, next = 'Continue', extra, combo, onVerdict }: Props) {
   const coach = coachById(useStore((s) => s.coach))
   const sound = useStore((s) => s.settings.sound)
   const tiles = useMemo<Tile[]>(() => c.view.rack.map((k, id) => ({ id, k })), [c])
@@ -26,7 +34,7 @@ export function ChallengeView({ c, onDone, next = 'Continue', extra }: { c: Chal
   const need = c.type === 'pass' ? 3 - blind : c.type === 'discard' ? 1 : 0
   const answer = (a: Answer, index: number | null = null) => {
     const v = judge(c, a)
-    setChoice(index); setVerdict(v); play(v.accuracy >= 80 ? 'chord' : 'note', sound)
+    setChoice(index); setVerdict(v); play(isChombo(v) ? 'wrong' : 'right', sound, combo ?? 0); onVerdict?.(v)
   }
   const tap = (id: number) => {
     if (verdict || !need) return
@@ -45,12 +53,17 @@ export function ChallengeView({ c, onDone, next = 'Continue', extra }: { c: Chal
     : undefined
   const wins = c.type === 'call' && !!winningLine([...c.view.rack, c.offered], c.view.exposures[0])
   const showsTable = c.view.discards.length > 0 || c.view.exposures.some((l) => l.length > 0)
-  const rackShown = c.type === 'quiz' ? !!c.showTable : true
+  const simple = c.type === 'quiz' || c.type === 'tap' || c.type === 'match'
+  const rackShown = c.type === 'quiz' ? !!c.showTable : !simple
+  const badge = verdict && (combo !== undefined && isChombo(verdict) ? 'Chombo' : simple && !isChombo(verdict) ? 'Right' : verdict.grade)
 
   return (
-    <section className={`challenge ${verdict ? "answered" : ""}`}>
-      <h2>{c.title}</h2>
+    <Bare.Provider value={!!c.bare && !verdict}><section className={`challenge ${verdict ? "answered" : ""}`}>
+      {c.title && <h2>{c.title}</h2>}
       {verdict ? <p>{c.prompt}</p> : <CoachSays pose="thinking"><p className="prompt">{c.prompt}</p></CoachSays>}
+      {c.type === 'quiz' && (c.show || c.showHand) && <div className="felt show">{c.showHand && <><b>{handById(c.showHand).name} on the card{handById(c.showHand).x ? ', shown with 3s' : ''}</b><SpecTiles hand={handById(c.showHand)} /></>}{c.showHand && c.show && <b>Your tiles</b>}{c.show && <span className={c.show.length > 7 ? 'many' : ''}><TileRow kinds={c.show} /></span>}</div>}
+      {c.type === 'tap' && <TapGrid c={c} done={!!verdict} onAnswer={(picks) => answer({ type: 'tap', picks })} />}
+      {c.type === 'match' && <MatchGrid c={c} done={!!verdict} onAnswer={(misses) => answer({ type: 'match', misses })} />}
       {showsTable && <div className="mini-table"><Exposures lists={c.view.exposures} />{c.view.discards.length > 0 && <Discards kinds={c.view.discards.map((k, id) => ({ k, id }))} last={c.type === 'call' ? c.view.discards.length - 1 : undefined} />}</div>}
       {c.type === 'call' && <div className="offer"><TileFace k={c.offered} mark="new" /><span>{['You', 'Right', 'Across', 'Left'][c.from]} discarded <b>{tileName(c.offered)}</b></span></div>}
       {rackShown && <Rack tiles={order} selected={picked} marks={marks} onTap={tap} onReorder={verdict ? undefined : (ids) => setOrder(ids.map((id) => tiles[id]))} blocked={c.type === 'pass' ? (t) => !canPass(t.k) : undefined} />}
@@ -75,19 +88,19 @@ export function ChallengeView({ c, onDone, next = 'Continue', extra }: { c: Chal
         </button>))}</div>}
       {c.type === 'quiz' && <div className="stack">{c.options.map((o, i) => (
         <button key={o.label} className={`choice ${verdict ? state(i, choice, o.correct) : ''}`} disabled={!!verdict} onClick={() => answer({ type: 'quiz', index: i }, i)}>
-          <b>{o.label}</b>{o.tiles && <TileRow size="s" kinds={o.tiles as Kind[]} />}
+          <b>{o.label}</b>{o.hand && <SpecTiles hand={handById(o.hand)} />}{o.tiles && <TileRow size="s" kinds={o.tiles as Kind[]} />}
         </button>))}</div>}
 
       {verdict && <div className="verdict" role="status">
         <CoachSays pose={poseFor(verdict.grade)}>
-          <p><b className={`grade g-${verdict.grade}`}>{verdict.grade}</b> {coach.cheers[verdict.grade]}</p>
+          <p><b className={`grade g-${verdict.grade}`}>{badge}</b> {coach.cheers[verdict.grade]}</p>
           <p>{verdict.why}</p>
           {c.takeaway && <p className="takeaway">{c.takeaway}</p>}
         </CoachSays>
         {(c.type === 'pass' || c.type === 'discard') && verdict.keep.length > 0 && <p className="legend"><i className="k best" /> Coach's pick <i className="k keep" /> Keep{marks?.includes('miss') && <> <i className="k miss" /> Your pick</>}</p>}
         <button className="btn" autoFocus onClick={() => onDone(verdict)}>{next}</button>{extra}
       </div>}
-    </section>
+    </section></Bare.Provider>
   )
 }
 const state = (i: number, chosen: number | null, right: boolean) => (right ? 'right' : i === chosen ? 'wrong' : 'other')

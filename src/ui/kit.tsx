@@ -1,7 +1,8 @@
-import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import art from 'virtual:tile-art'
 import { coachById, type CoachId } from '../config/coaches'
 import { FLOWER, JOKER, isSuited, numberOf, suitOf, tileCode, tileFile, tileName, type Kind } from '../engine/tiles'
+import type { StripDay } from '../engine/calendar'
 import type { Pose } from '../engine/content'
 import type { Grade } from '../engine/coach_scorer'
 import { useStore } from '../store'
@@ -17,12 +18,15 @@ export const go = (to: string) => { window.location.hash = `/${to}` }
 /* ---------- Tiles ---------- */
 export type Mark = 'best' | 'miss' | 'keep' | 'new' | 'picked' | undefined
 const suitClass = (k: Kind) => (isSuited(k) ? ['dot', 'bam', 'crak'][suitOf(k) / 9] : 'plain')
+/** Turns off corner labels while a question asks what a tile is. */
+export const Bare = createContext(false)
 export function TileFace({ k, mark, dim }: { k: Kind; mark?: Mark; dim?: boolean }) {
-  const labels = useStore((s) => s.settings.labels)
+  const bare = useContext(Bare)
+  const labels = useStore((s) => s.settings.labels) && !bare
   const file = tileFile(k)
   const cls = `tile ${mark ? `m-${mark}` : ''} ${dim ? 'dim' : ''}`
   if (HAVE.has(file)) return (
-    <span className={cls} title={tileName(k)}>
+    <span className={cls} title={bare ? undefined : tileName(k)}>
       <img src={asset(`tiles/${file}`)} alt={tileName(k)} draggable={false} />
       {labels && k !== FLOWER && k !== JOKER && <b className={`tag ${suitClass(k)}`} aria-hidden>{isSuited(k) ? `${numberOf(k)}${tileCode(k)[0]}` : tileCode(k)}</b>}
     </span>
@@ -53,6 +57,11 @@ export function CoachImg({ pose, id }: { pose: Pose; id?: CoachId }) {
 export function CoachSays({ pose, children }: { pose: Pose; children: ReactNode }) {
   return <div className="says"><CoachImg pose={pose} /><div className="bubble">{children}</div></div>
 }
+/** A Nook Tile: your coach on a blank tile. */
+export function CoachTile() {
+  const c = coachById(useStore((s) => s.coach))
+  return <span className="coach-tile" aria-hidden><img src={asset('tiles/blank.png')} alt="" /><span><img src={asset(`coach/${c.id}_welcome.webp`)} alt="" /></span></span>
+}
 export const poseFor = (g: Grade): Pose => ({ Best: 'impressed', Strong: 'impressed', Okay: 'pointing', Suboptimal: 'thinking', Mistake: 'shrug' } as const)[g]
 export const poseForScore = (n: number): Pose => (n >= 90 ? 'celebrating' : n >= 75 ? 'impressed' : n >= 55 ? 'pointing' : 'shrug')
 
@@ -73,6 +82,41 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       <div className="sheet-in"><header className="bar"><h2>{title}</h2><button className="link" onClick={onClose}>Close</button></header>{children}</div>
     </dialog>
   )
+}
+const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+/** Counts up to a number once `go` is true. `onStep` hears each tenth of the way. */
+export function useCount(to: number, go: boolean, ms = 900, onStep?: (n: number) => void): number {
+  const [n, setN] = useState(0)
+  const step = useRef(onStep); step.current = onStep
+  useEffect(() => {
+    if (!go) return
+    if (still() || !to) { setN(to); return }
+    let frame = 0, last = 0
+    const t0 = performance.now()
+    const tick = (t: number) => {
+      const p = Math.min(1, Math.max(0, t - t0) / ms)
+      setN(Math.round(to * (1 - (1 - p) ** 3)))
+      if (Math.floor(p * 6) > last) { last = Math.floor(p * 6); step.current?.(last) }
+      if (p < 1) frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    // If the page is hidden, frames stop; land on the right number anyway.
+    const end = setTimeout(() => setN(to), ms + 80)
+    return () => { cancelAnimationFrame(frame); clearTimeout(end) }
+  }, [to, go, ms])
+  return n
+}
+/** A bar that can start from an earlier value and grow. */
+export function Bar({ value, max, from, label }: { value: number; max: number; from?: number; label: string }) {
+  const [now, setNow] = useState(from ?? value)
+  useEffect(() => { const t = setTimeout(() => setNow(value), 350); return () => clearTimeout(t) }, [value])
+  return <div className="barline" role="img" aria-label={`${label}: ${value} of ${max}`}><i style={{ width: `${max ? (100 * now) / max : 0}%` }} /></div>
+}
+/** The seven days of a streak week. The seventh holds a treat. */
+export function WeekStrip({ days, pop }: { days: StripDay[]; pop?: boolean }) {
+  const now = days.filter((d) => d.state === 'done').length - 1
+  return <ol className={`week ${pop ? 'pop' : ''}`} aria-label={`${now + 1} of 7 days done`}>{days.map((d, i) => (
+    <li key={d.key} className={`${d.state} ${pop && i === now ? 'new' : ''}`}><span>{d.state === 'done' ? '✓' : i === 6 ? <img src={asset('tiles/blank.png')} alt="Treat" /> : ''}</span><small>{d.letter}</small></li>))}</ol>
 }
 export function Meter({ label, value, was }: { label: string; value: number | null; was?: number | null }) {
   return (

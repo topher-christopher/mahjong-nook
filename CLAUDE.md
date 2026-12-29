@@ -8,7 +8,7 @@ Cozy American Mahjong trainer. A coach explains why each move was good or not. R
 2. **No peeking.** Coach and bots receive only a `PublicView` (own rack, exposures, discards, wall count). Never pass `GameState` into the scorer, and never add a hidden-tile field to `PublicView`.
 3. **Artwork only from `public/assets/`** (`tiles`, `table`, `coach`, `ui`). Never invent icons or tile art. A missing tile face shows a plain labeled rectangle with its expected file name.
 4. **Original card only.** Never add hands copied from the National Mah Jongg League or any other published card. Keep the non-affiliation disclaimer on the card screen.
-5. **Tester tools never ship.** Anything that skips the paywall sits behind `TESTER` (`src/platform/tester.ts`). `npm run build` fails if it reaches the bundle.
+5. **Tester tools never reach the stores.** Anything that skips the paywall sits behind `TESTER` (`src/platform/tester.ts`). `npm run build` fails if it reaches the bundle. For early access only, the live site uses `npm run build:early`, which has the free/paid switch but not the tester panel.
 6. **The app never fakes a purchase.** `src/platform/purchase.ts` reports "unavailable" until a store is connected.
 7. **Coach names live only in `src/config/coaches.ts`.**
 8. **STATUS.md:** read it first; overwrite it, never append; keep it under 60 lines.

@@ -5,7 +5,7 @@ import { publicView } from '../engine/game'
 import { coachPick, winCount } from '../engine/goals'
 import { awayText } from '../engine/judge'
 import { useStore } from '../store'
-import { Page, Toggle, go } from '../ui/kit'
+import { Bar, Page, Toggle, go } from '../ui/kit'
 import { LineTiles, SpecTiles } from '../ui/HandLine'
 import { useState } from 'react'
 
@@ -61,6 +61,7 @@ export function CardList({ view, goal, onGoal }: { view: PublicView | null; goal
   }, [status, family])
   return (
     <div className="card-list">
+      <section className="panel tally"><p><b>{winCount(wins)} of {CARD.hands.length}</b> hands won in Free Play</p><Bar label="Hands won" value={winCount(wins)} max={CARD.hands.length} /></section>
       <p>{view ? 'Every winning hand, and how close your tiles are to each.' : `The ${CARD.hands.length} winning hands. While you play, this page also shows how close you are to each one.`}</p>
       <HowToRead />
       {pick && onGoal && <div className="panel goals">
@@ -73,7 +74,6 @@ export function CardList({ view, goal, onGoal }: { view: PublicView | null; goal
         <Toggle label="Show it like a printed card" note="Colored numbers and letters instead of tiles" on={short} set={(v) => setting({ shorthand: v })} />
         {short && <p className="fine">{status ? 'Blue is Dots, green is Bams, red is Craks.' : 'Blue, green and red mean different suits; you choose which. Black has no suit.'}</p>}
       </details>
-      <p className="tally">You've won with <b>{winCount(wins)} of {CARD.hands.length}</b> hands in Free Play.</p>
       {groups.map((sec) => (
         <section key={sec.name}><h2>{sec.name}</h2>{sec.hands.map((h) => {
           const e = status?.get(h.id)
@@ -95,5 +95,5 @@ export function CardScreen() {
   const game = useStore((s) => s.game)
   const pickGoal = useStore((s) => s.pickGoal)
   const view = useMemo(() => (game && game.phase !== 'over' ? publicView(game) : null), [game])
-  return <Page title="Practice Card" wide><p className="fine">{CARD.disclaimer}</p><CardList view={view} goal={view && liveGoal(view, game?.goal)} onGoal={view ? (hand) => { pickGoal(hand); if (hand) go('table') } : undefined} /><p className="quiet">{LINES.length} ways to win, once you count every suit and number.</p></Page>
+  return <Page title="Hands to Win" wide><p className="fine">{CARD.disclaimer}</p><CardList view={view} goal={view && liveGoal(view, game?.goal)} onGoal={view ? (hand) => { pickGoal(hand); if (hand) go('table') } : undefined} /><p className="quiet">{LINES.length} ways to win, once you count every suit and number.</p></Page>
 }

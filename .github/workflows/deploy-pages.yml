@@ -1,7 +1,7 @@
-# Tests, builds and publishes the release version to GitHub Pages on every push to main:
+# Tests, builds and publishes the early-access version to GitHub Pages on every push to main:
 #   https://topher-christopher.github.io/mahjong-nook/
 # One-time setup: repo Settings → Pages → Source: "GitHub Actions".
-# This is the release build, so the tester tools are not in it.
+# Early access: this build has the free/paid switch in Settings. At launch, delete the build:early step.
 name: Deploy to GitHub Pages
 
 on:
@@ -29,7 +29,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: npm run build
+      - run: npm run build # also proves the store build has no tester tools
+        env:
+          BASE_PATH: /mahjong-nook/
+      - run: npm run build:early
         env:
           BASE_PATH: /mahjong-nook/
       - uses: actions/configure-pages@v6

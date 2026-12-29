@@ -1,6 +1,7 @@
 import { COACHES, coachById, type Coach } from '../config/coaches'
 import { coachUnlocked, isPro, statOf, useStore } from '../store'
 import { play } from '../platform/sound'
+import { TESTER } from '../platform/tester'
 import { CoachImg, Page, Segments, Sheet, Toggle, asset } from '../ui/kit'
 import { useState } from 'react'
 import { Paywall } from '../ui/Sheets'
@@ -28,8 +29,11 @@ export function CoachScreen({ settings }: { settings?: boolean }) {
         <Toggle label="Corner labels on tiles" note="Small letters and numbers, like 3B for 3 Bam" on={s.settings.labels} set={(v) => s.setting({ labels: v })} />
         <button className="btn alt" onClick={() => setWall(true)} disabled={isPro(s)}>{isPro(s) ? 'Everything is unlocked' : 'See the full unlock'}</button>
       </section>}
+      {TESTER && settings && <section className="panel"><h2>For testers</h2>
+        <Toggle label="Full version" note="Switch between the free and paid app. Your progress stays put." on={s.tester.pro} set={(v) => s.setTester({ pro: v })} />
+      </section>}
       <img className="foot-mark" src={asset('ui/mahjong_nook.webp')} alt="" />
-      {wall && <Paywall reason="One payment opens every lesson, drill and review." onClose={() => setWall(false)} />}
+      {wall && <Paywall reason="One payment opens every section and every hand review." onClose={() => setWall(false)} />}
     </Page>
   )
 }

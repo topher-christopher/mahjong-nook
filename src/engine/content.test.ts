@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { DRILLS, FREE_LESSONS, LESSONS, RAW_DRILLS, basicsLeft, nextUp } from './content'
+import { DRILLS, RAW_DRILLS } from './content'
+import { SECTIONS } from './path'
 import { judge } from './challenge'
 import { rankBlind, rankCalls, rankDiscards, rankPasses, winningLine, Table } from './coach_scorer'
 import { legalTable } from './generate'
-import { handById } from './card'
 import { parseTile, parseTiles } from './tiles'
 
 describe('curated drills', () => {
-  it('ships 12 drills covering all four skills, four of them free', () => {
+  it('ships 12 drills across the playing skills, all of them used on the path', () => {
     expect(DRILLS).toHaveLength(12)
-    expect(new Set(DRILLS.map((d) => d.skill)).size).toBe(4)
-    expect(DRILLS.filter((d) => d.free)).toHaveLength(4)
+    expect(new Set(DRILLS.map((d) => d.skill)).size).toBe(5)
+    const used = new Set(SECTIONS.flatMap((s) => s.lessons.flatMap((l) => l.steps)))
+    for (const d of DRILLS) expect(used, d.id).toContain(`drill:${d.id}`)
   })
   DRILLS.forEach((c, i) => {
     const raw = RAW_DRILLS[i]
@@ -37,7 +38,7 @@ describe('curated drills', () => {
         expect(wins).toBe(raw.expectCall === 'win')
         if (wins) expect([judge(c, { type: 'win' }).grade, judge(c, { type: 'call', move: { type: 'pass' } }).grade]).toEqual(['Best', 'Mistake'])
         if (!wins) expect(rankCalls(c.view, c.offered)[0].move.type).toBe(raw.expectCall)
-      } else expect(c.options.filter((o) => o.correct)).toHaveLength(1)
+      } else if (c.type === 'quiz') expect(c.options.filter((o) => o.correct)).toHaveLength(1)
     })
   })
 })
@@ -58,42 +59,5 @@ describe('explanations quote real numbers', () => {
     expect(v.grade).toBe('Mistake')
     expect(v.why).toMatch(/dead.*Soap/)
     expect(new Table(c.view).seen[parseTile('0')]).toBe(1)
-  })
-})
-
-describe('lessons', () => {
-  it('have valid tiles, hands and exactly one right answer per question', () => {
-    expect(LESSONS).toHaveLength(10)
-    for (const l of LESSONS) for (const s of l.steps) {
-      if (s.tiles) expect(parseTiles(s.tiles).length).toBeGreaterThan(0)
-      if ('ask' in s) expect(s.options.filter((o) => o.correct)).toHaveLength(1)
-      else if (s.hand) expect(handById(s.hand)).toBeTruthy()
-    }
-  })
-})
-
-describe('what Home suggests', () => {
-  const none = { lessons: {}, drills: {}, checkins: {} }
-  const did = (n: number) => Object.fromEntries(LESSONS.slice(0, n).map((l) => [l.id, true]))
-  const drilled = (free: boolean) => Object.fromEntries(DRILLS.filter((d) => d.free || !free).map((d) => [d.id, 80]))
-  it('starts a new player on the first lesson and stops after the free ones', () => {
-    expect(basicsLeft(none)).toMatchObject({ number: 1, lesson: { id: LESSONS[0].id } })
-    expect(basicsLeft({ ...none, lessons: did(2) })?.number).toBe(3)
-    expect(basicsLeft({ ...none, lessons: did(FREE_LESSONS) })).toBeNull()
-  })
-  it('never sends a free player to something locked', () => {
-    expect(nextUp({ ...none, lessons: did(1) }, false, 'w1').to).toBe(`lesson/${LESSONS[1].id}`)
-    const p = { ...none, lessons: did(FREE_LESSONS) }
-    expect(nextUp(p, false, 'w1').to).toBe('checkin')
-    const later = nextUp({ ...p, checkins: { w0: {} } }, false, 'w1')
-    expect(DRILLS.find((d) => later.to === `drill/${d.id}`)?.free).toBe(true)
-    expect(nextUp({ ...p, checkins: { w0: {} }, drills: drilled(true) }, false, 'w1').to).toBe('learn/practice')
-  })
-  it('walks a full player through lessons, the weekly check-in, then drills', () => {
-    expect(nextUp({ ...none, lessons: did(FREE_LESSONS) }, true, 'w1').to).toBe(`lesson/${LESSONS[FREE_LESSONS].id}`)
-    const p = { ...none, lessons: did(LESSONS.length) }
-    expect(nextUp({ ...p, checkins: { w0: {} } }, true, 'w1').to).toBe('checkin')
-    expect(nextUp({ ...p, checkins: { w1: {} } }, true, 'w1').to).toBe(`drill/${DRILLS[0].id}`)
-    expect(nextUp({ ...p, checkins: { w1: {} }, drills: drilled(false) }, true, 'w1').to).toBe('learn/practice')
   })
 })

@@ -3,20 +3,18 @@ import { persist } from 'zustand/middleware'
 import { COACHES, coachById, type CoachId } from './config/coaches'
 import { FREE_REVIEWS_PER_DAY } from './config/pricing'
 import { addDays, dateKey } from './engine/calendar'
-import type { Skill } from './engine/challenge'
 import { chooseGoal, type Difficulty, type GameState } from './engine/game'
 import { GOALS_AFTER } from './engine/goals'
+import { lessonsDone } from './engine/path'
+import { freshDay, fromV1, type Rewards } from './engine/progress'
 import { TESTER } from './platform/tester'
 
-export interface DailyResult { accuracy: number; pivots: number; dead: number }
-export interface CheckInResult { accuracy: number; skills: Record<Skill, number> }
 export interface Settings { wheels: boolean; labels: boolean; shorthand: boolean; sound: boolean; blanks: number; difficulty: Difficulty; goals: boolean }
 
-interface Saved {
+interface Saved extends Rewards {
   coach: CoachId; pro: boolean
-  /** Said "I already know how to play", so Home skips the basics. */
-  knows: boolean
-  daily: Record<string, DailyResult>; drills: Record<string, number>; lessons: Record<string, boolean>; checkins: Record<string, CheckInResult>
+  /** Coaches unlocked before the rules for it changed. */
+  met: CoachId[]
   hands: { played: number; won: number }; reviews: { day: string; used: number }; handNo: number
   /** Free Play wins and accepted stretch goals, by card hand id. */
   wins: Record<string, number>; tried: Record<string, number>; counted: { seed: string; won: boolean }
@@ -33,7 +31,7 @@ interface Actions {
   pickGoal: (hand: string | null) => void
 }
 const fresh: Saved = {
-  coach: 'magoo', pro: false, knows: false, daily: {}, drills: {}, lessons: {}, checkins: {}, hands: { played: 0, won: 0 }, reviews: { day: '', used: 0 }, handNo: 1, wins: {}, tried: {}, counted: { seed: '', won: false },
+  coach: 'magoo', pro: false, met: [], marks: {}, days: {}, tiles: 0, skills: {}, today: freshDay(''), dailyDay: '', hands: { played: 0, won: 0 }, reviews: { day: '', used: 0 }, handNo: 1, wins: {}, tried: {}, counted: { seed: '', won: false },
   settings: { wheels: true, labels: true, shorthand: false, sound: true, blanks: 0, difficulty: 'easy', goals: true }, game: null, tester: { pro: false, coaches: false, goals: false, dayOffset: 0 },
 }
 export const useStore = create<Saved & Actions>()(persist((set) => ({
@@ -47,7 +45,12 @@ export const useStore = create<Saved & Actions>()(persist((set) => ({
     const tried = hand && hand !== s.game.goal ? { ...s.tried, [hand]: (s.tried[hand] ?? 0) + 1 } : s.tried
     return { game: chooseGoal(s.game, hand), tried }
   }),
-}), { name: 'mahjong-nook', version: 1, partialize: ({ history: _h, ...rest }) => rest,
+}), { name: 'mahjong-nook', version: 2, partialize: ({ history: _h, ...rest }) => rest,
+  migrate: (saved, version) => {
+    if (version >= 2) return saved as Saved & Actions
+    const { daily, drills, lessons: _l, checkins, knows: _k, ...rest } = saved as Record<string, never>
+    return { ...(rest as object), ...fromV1({ daily, drills, checkins }) } as Saved & Actions
+  },
   // Saves from before a setting existed pick up its default.
   merge: (saved, now) => { const old = saved as Partial<Saved> | undefined; return { ...now, ...old, settings: { ...now.settings, ...old?.settings }, tester: { ...now.tester, ...old?.tester } } },
 }))
@@ -55,10 +58,10 @@ export const useStore = create<Saved & Actions>()(persist((set) => ({
 export const isPro = (s: Saved) => s.pro || (TESTER && s.tester.pro)
 export const todayKey = (s: Saved) => addDays(dateKey(new Date()), TESTER ? s.tester.dayOffset : 0)
 export const goalsReady = (s: Saved) => s.hands.played >= GOALS_AFTER || (TESTER && s.tester.goals)
-export const statOf = (s: Saved, stat: 'drills' | 'hands') => (stat === 'drills' ? Object.keys(s.drills).length : s.hands.played)
+export const statOf = (s: Saved, stat: 'lessons' | 'hands') => (stat === 'lessons' ? lessonsDone(s.marks) : s.hands.played)
 export function coachUnlocked(s: Saved, id: CoachId) {
   const u = coachById(id).unlock
-  return !u || (TESTER && s.tester.coaches) || statOf(s, u.stat) >= u.need
+  return !u || s.met.includes(id) || (TESTER && s.tester.coaches) || statOf(s, u.stat) >= u.need
 }
 export const newlyUnlocked = (before: Saved, after: Saved) => COACHES.find((c) => !coachUnlocked(before, c.id) && coachUnlocked(after, c.id))
 export const reviewsLeft = (s: Saved) => (isPro(s) ? Infinity : FREE_REVIEWS_PER_DAY - (s.reviews.day === todayKey(s) ? s.reviews.used : 0))
