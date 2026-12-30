@@ -52,7 +52,7 @@ export function Home() {
 
       {!isPro(s) && Object.keys(s.marks).length > 0 && <button className="path save" onClick={() => go('path')}><strong>${off}</strong><span><b>{off === MOST_OFF ? `All $${MOST_OFF} earned` : off ? `You've earned $${off} off the full unlock` : 'Your lessons can earn money off'}</b><small>{off === MOST_OFF ? 'The best price there is, thanks to perfect lessons' : `Perfect sections earn $1 each, up to $${MOST_OFF}. See how close you are`}</small></span></button>}
 
-      <section className="panel"><header className="split"><h2>Today's goals</h2><button className="wallet" onClick={() => go('path')} aria-label={`${s.tiles} Nook Tiles`}><CoachTile />{s.tiles}</button></header><GoalList goals={goalsToday(s, today)} /></section>
+      <section className="panel"><header className="split"><h2>Today's goals</h2><button className="wallet" onClick={() => go('path/tiles')} aria-label={`${s.tiles} Nook Tiles`}><CoachTile />{s.tiles}</button></header><GoalList goals={goalsToday(s, today)} /></section>
 
       <button className="path real" onClick={() => go('ready')}><img src={asset('tiles/wind_e.png')} alt="" /><span><b>Ready for your real table?</b><small>What to bring, what to ask and what to say</small><em>{card.year} card in about {card.days} {card.days === 1 ? 'day' : 'days'}</em></span></button>
     </main>

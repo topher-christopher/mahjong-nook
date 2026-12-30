@@ -6,17 +6,16 @@ import { CoachSays, Meter, Page, Segments, asset, go } from '../ui/kit'
 import { LessonTiles } from '../ui/LessonTiles'
 import { Savings } from '../ui/Savings'
 import { Paywall } from '../ui/Sheets'
-import { TileSet } from '../ui/TileTray'
+import { TileSet, TileShelf } from '../ui/TileTray'
 
 /** "1 h 12 min" */
 const spent = (seconds: number) => { const m = Math.floor(seconds / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min` }
 
 export function PathScreen({ view }: { view?: string }) {
-  const skills = view === 'skills'
   return (
     <Page title="Your path">
-      <Segments label="Your path" at={skills ? 'path/skills' : 'path'} options={[['path', 'Lessons'], ['path/skills', "What's sticking"]]} />
-      {skills ? <Sticking /> : <Outline />}
+      <Segments label="Your path" at={view ? `path/${view}` : 'path'} options={[['path', 'Lessons'], ['path/skills', "What's sticking"], ['path/tiles', 'Tile sets']]} />
+      {view === 'skills' ? <Sticking /> : view === 'tiles' ? <TileShelf /> : <Outline />}
     </Page>
   )
 }

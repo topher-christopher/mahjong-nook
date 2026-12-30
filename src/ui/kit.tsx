@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import art from 'virtual:tile-art'
 import { coachById, type CoachId } from '../config/coaches'
-import { FLOWER, JOKER, isSuited, numberOf, suitOf, tileCode, tileFile, tileName, type Kind } from '../engine/tiles'
+import { GILT } from '../config/tileSets'
+import { FLOWER, JOKER, isSuited, numberOf, suitOf, tileArt, tileCode, tileName, type Kind } from '../engine/tiles'
 import type { StripDay } from '../engine/calendar'
 import type { Pose } from '../engine/content'
 import type { Grade } from '../engine/coach_scorer'
@@ -20,11 +21,13 @@ export type Mark = 'best' | 'miss' | 'keep' | 'new' | 'picked' | undefined
 const suitClass = (k: Kind) => (isSuited(k) ? ['dot', 'bam', 'crak'][suitOf(k) / 9] : 'plain')
 /** Turns off corner labels while a question asks what a tile is. */
 export const Bare = createContext(false)
+/** Which tile design to draw. App sets it to the one in play. */
+export const Design = createContext('classic')
 export function TileFace({ k, mark, dim }: { k: Kind; mark?: Mark; dim?: boolean }) {
   const bare = useContext(Bare)
   const labels = useStore((s) => s.settings.labels) && !bare
-  const file = tileFile(k)
-  const cls = `tile ${mark ? `m-${mark}` : ''} ${dim ? 'dim' : ''}`
+  const design = useContext(Design), file = tileArt(k, design)
+  const cls = `tile ${GILT.has(design) ? 'gilt' : ''} ${mark ? `m-${mark}` : ''} ${dim ? 'dim' : ''}`
   if (HAVE.has(file)) return (
     <span className={cls} title={bare ? undefined : tileName(k)}>
       <img src={asset(`tiles/${file}`)} alt={tileName(k)} draggable={false} />

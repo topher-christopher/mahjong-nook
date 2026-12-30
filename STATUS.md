@@ -1,4 +1,4 @@
-# Status: v0.3.0 (scenarios and coached games)
+# Status: v0.3.1 (eight tile sets to collect)
 
 ## Build & Stack
 - React 19, TypeScript 5.6, Vite 4.5, Zustand, Vitest, `vite-plugin-pwa`, Capacitor 5. Pinned for Node 16.
@@ -6,6 +6,8 @@
 - GitHub Pages: `.github/workflows/deploy-pages.yml` tests, builds and publishes `main` to https://topher-christopher.github.io/mahjong-nook/ using `npm run build:early`, which has the free/paid switch.
 
 ## Latest Build
+- Eight tile designs (`src/config/tileSets.ts`: names and order). Each 152 Nook Tiles finishes one, ending with Phoenix Marble and Lucky Red, then the first comes round again. About 8 weeks at one lesson a day.
+- Path > Tile sets (`TileShelf`) shows every set, finished or not; the tile count on Home opens it. Finishing a set gets a gold card after the lesson (`Landing`). Any finished set can be played with at the table and in lessons (`tileSet` in the store, read through `inPlay`); menus and icons stay Nook Classic.
 - One learning path: 10 sections, 65 lessons (`path_v1.json`, `src/engine/path.ts`), 5 or 6 per section plus a legendary lesson. The first 4 sections are free.
 - Coached games: 1 Charleston (section 4, free) and 7 full hands (sections 5 to 10). Same table as Free Play, own saved hand (`hand` in the store), 3 hints, no undo. Scored on choices, never on winning; 95% (`GAME_GOAL`) counts as perfect.
 - Scenarios: `scene:aim,throw,draw,shift,call` steps follow one hand through linked choices (`buildScene` in `generate.ts`). New makers: aim, shift, tempt, mahjong, guard, joins.
@@ -24,14 +26,14 @@
 - 18-hand card, rules engine, coach scorer, Free Play with undo, goals and Coach Review are unchanged.
 
 ## Not Done
-- Ideas not built: rewards for a finished tile set (tile back, felt; needs art), sets per coach.
+- Ideas not built: tile backs and felts (need art), sets per coach.
 - New sounds (`right`, `wrong`, `chime`, `build` in `sound.ts`) have not been judged by ear on a phone.
-- 27 tile faces are stand-ins; no painted bag or chest for the 7th-day treat (see `docs/RELEASE.md`).
+- 27 tile faces in every set are stand-ins; no painted bag or chest for the 7th-day treat (see `docs/RELEASE.md`).
 - Store purchases, one store product per discount price, native iOS and Android projects.
 
 ## Key Registries / Asset Paths
 - Card: `src/assets/data/practice_card_v1.json`. Drills: `drills_v1.json`. Path: `path_v1.json`.
-- Art: originals in `art/source/`, sprites in `public/assets/{tiles,table,coach,ui}/`, icons in `public/icons/` and `art/app-icons/`.
+- Art: originals in `art/source/`, sprites in `public/assets/{tiles,table,coach,ui}/` (extra designs in `tiles/<set>/`), icons in `public/icons/` and `art/app-icons/`.
 - Coaches: `src/config/coaches.ts`. Price: `src/config/pricing.ts`. Scoring weights: `WEIGHTS` in `coach_scorer.ts`.
 - Saved data: `localStorage` key `mahjong-nook`, version 2, defined in `src/store.ts`.
 
@@ -39,7 +41,7 @@
 ```
 App.tsx, main.tsx, index.css, store.ts
 assets/data/   practice_card_v1, drills_v1, path_v1
-config/        coaches, pricing
+config/        coaches, pricing, tileSets
 engine/        tiles, rng, card, coach_scorer, judge, game, challenge, goals, generate, questions, content, path, progress, calendar (+ tests)
 platform/      appIcon, purchase, sound, tester
 screens/       Home, PathScreen, Lesson, Finish, Ready, Play, CardScreen, CoachScreen, TesterPanel

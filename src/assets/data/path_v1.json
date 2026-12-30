@@ -12,7 +12,7 @@
      { "say": "Dots are round circles. Count the circles and you have the number.", "pose": "pointing", "tiles": "D1 D3 D5 D8" },
      "suit", "find",
      { "say": "Bams are sticks of bamboo. The 1 Bam breaks the rule: it's a plant or a bird, never a single stick.", "pose": "pointing", "tiles": "B1 B2 B5 B8" },
-     { "ask": "Which tile is this?", "tiles": "B1", "bare": true, "a": [["1 Bam", "That's the one everybody mixes up at first. Now you won't."], ["Flower", "Flowers have big petals. This is a bamboo plant."], ["Green Dragon", "The Green Dragon is a green character."]] },
+     { "ask": "Which tile is this?", "tiles": "B1", "bare": true, "a": [["1 Bam", "That's the one everybody mixes up at first. Now you won't."], ["Flower", "Flowers have big petals. This one has bamboo."], ["Green Dragon", "The Green Dragon is a green character."]] },
      { "say": "Craks have a number on top and a Chinese character below. If you see that character, it's a Crak.", "pose": "pointing", "tiles": "C1 C4 C5 C9" },
      "suit*2",
      "every", "odd"

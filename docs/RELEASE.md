@@ -9,6 +9,8 @@ Every tile face has artwork. These 27 are stand-ins, assembled from the painted 
 
 The numerals and the letters N, W and S are shaped with the Fraunces font (SIL Open Font License). To replace any face with a real painting, save it over the PNG in `public/assets/tiles/` (transparent, 264 × 340), and don't run the script for that face again.
 
+The seven extra designs in `public/assets/tiles/<set>/` have the same 27 stand-ins, made by `tools/tile_sets.py` (WebP, 264 × 340).
+
 Still not painted: a tile back, and a bag or chest for the seventh-day treat (it uses the plain `blank.png` tile for now, see `Finish.tsx`).
 
 ## At launch

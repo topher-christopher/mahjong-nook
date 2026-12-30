@@ -8,7 +8,7 @@ import { isPro, useStore } from '../store'
 import { Bar, CoachImg, CoachTile, WeekStrip, asset, go, useCount } from '../ui/kit'
 import { LessonTiles } from '../ui/LessonTiles'
 import { Paywall } from '../ui/Sheets'
-import { TileTray, trayNews, useLanding } from '../ui/TileTray'
+import { Landing, useLanding } from '../ui/TileTray'
 import { UnlockSheet } from './CoachScreen'
 
 const CONFETTI = ['flower', 'bam_1', 'dot_5', 'dragon_red', 'joker', 'crak_5', 'wind_e', 'dragon_green', 'dot_1', 'bam_5', 'flower', 'joker']
@@ -73,7 +73,7 @@ function Stats({ report, day, out }: ScreenProps & { day: string }) {
         <div className={result.chombos ? '' : 'good'}><dt>Chombos</dt><dd>{result.chombos}</dd></div>
         <div className="earn"><dt>Nook Tiles</dt><dd><CoachTile />+{landed - tiles.from}</dd></div>
       </dl>
-      <section className="landing"><TileTray tiles={landed} from={tiles.from} /><p role="status"><b>{trayNews(tiles.from, landed, tiles.from + tiles.total)}</b></p><p className="fine">{why}</p></section>
+      <Landing from={tiles.from} at={landed} to={tiles.from + tiles.total}><p className="fine">{why}</p></Landing>
       {!pro && saved.to > saved.from && <p className="earned"><strong>+${saved.to - saved.from}</strong><span><b>You just earned ${saved.to - saved.from} off the full unlock!</b> That's ${saved.to} so far{saved.to < MOST_OFF ? `, out of a possible $${MOST_OFF}` : ', the most there is'}.</span></p>}
       <section className="panel"><h2>Today's goals</h2><GoalList goals={report.goals} grow /></section>
       {result.id === 'daily' && <p className="center"><button className="link" onClick={() => void copy()}>Copy my daily score to share</button><span role="status" className="fine">{copied}</span></p>}
@@ -134,7 +134,7 @@ function StreakScreen({ report, day, out }: ScreenProps & { day: string }) {
       <h1>{to === 1 ? 'day in a row' : 'days in a row'}</h1>
       <div className="panel"><WeekStrip days={weekStrip(Object.keys(s.days), day)} pop={up} /></div>
       {!opened && <><div className="cheer small"><CoachImg pose="celebrating" /></div><p className="center">{CHEER[(to - 1) % 7]}</p></>}
-      {treat > 0 && (opened ? <><p className="treat open" role="status"><CoachTile /><b>+{treat} Nook Tiles</b></p><section className="landing"><TileTray tiles={landed} from={start} /><p role="status"><b>{trayNews(start, landed, start + treat)}</b></p></section></>
+      {treat > 0 && (opened ? <><p className="treat open" role="status"><CoachTile /><b>+{treat} Nook Tiles</b></p><Landing from={start} at={landed} to={start + treat} /></>
         : <button className="treat" onClick={open}><img src={asset('tiles/blank.png')} alt="" /><b>Turn over your mystery tile</b></button>)}
       {out}
     </main>

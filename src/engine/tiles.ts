@@ -38,6 +38,9 @@ export const suitName = (s: SuitBase) => `${SUIT_NAMES[s]}s`
 /** File name (without folder) the artwork must use. */
 export const tileFile = (k: Kind) => `${isSuited(k) ? `${SUIT_NAMES[suitOf(k)].toLowerCase()}_${numberOf(k)}` : SPECIAL[k][2]}.png`
 
+/** The same face in another tile design, under public/assets/tiles/. */
+export const tileArt = (k: Kind, design = 'classic') => (design === 'classic' ? tileFile(k) : `${design}/${tileFile(k).replace('.png', '.webp')}`)
+
 /** Short codes used in the data files: D1..D9, B1..B9, C1..C9, N E W S, R G 0, F J X. */
 export const tileCode = (k: Kind) => (isSuited(k) ? `${SUIT_NAMES[suitOf(k)][0]}${numberOf(k)}` : SPECIAL[k][1])
 const CODES = new Map<string, Kind>(Array.from({ length: KINDS }, (_, k) => [tileCode(k), k]))

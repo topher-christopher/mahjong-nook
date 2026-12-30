@@ -35,7 +35,14 @@ export function rackOf(tiles: number, landed = false) {
   let n = 0, start = sets * SET_SIZE
   while (last >= start + RACKS[n].kinds.length) start += RACKS[n++].kinds.length
   const have = tiles - start, left = RACKS[n].kinds.length - have
-  return { sets: Math.floor(tiles / SET_SIZE), n, start, have, left, full: left === 0 }
+  return { sets: Math.floor(tiles / SET_SIZE), /** Which set this rack belongs to, counting from 0. */ set: sets, n, start, have, left, full: left === 0 }
+}
+/** Whether a design can be played with. The first one always can; the rest once their set is finished. */
+export const ownsSet = (tiles: number, set: number) => set === 0 || (set > 0 && set < Math.floor(tiles / SET_SIZE))
+/** How many tiles are in rack `n` of the given set. */
+export function haveIn(tiles: number, set: number, n: number, landed = false): number {
+  const now = rackOf(tiles, landed), before = set - now.set || n - now.n
+  return before < 0 ? RACKS[n].kinds.length : before > 0 ? 0 : now.have
 }
 
 /* ---------- Daily goals ---------- */

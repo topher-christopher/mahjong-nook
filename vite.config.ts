@@ -10,7 +10,8 @@ const base = process.env.BASE_PATH ?? '/'
 function tileArt(): Plugin {
   const id = 'virtual:tile-art'
   const dir = resolve(__dirname, 'public/assets/tiles')
-  const list = () => (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.png')) : [])
+  // The first set sits in the folder itself; every other design has a folder of its own.
+  const list = () => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? readdirSync(resolve(dir, f.name)).filter((x) => x.endsWith('.webp')).map((x) => `${f.name}/${x}`) : f.name.endsWith('.png') ? [f.name] : [])) : [])
   return {
     name: 'tile-art',
     resolveId: (source) => (source === id ? `\0${id}` : undefined),

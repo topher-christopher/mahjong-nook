@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { COACHES } from '../config/coaches'
 import { addDays } from '../engine/calendar'
 import { FREE_SECTIONS, SECTIONS, lessonsOf } from '../engine/path'
+import { SET_SIZE } from '../engine/progress'
 import { todayKey, useStore } from '../store'
 import { Sheet, Toggle } from '../ui/kit'
 
@@ -28,6 +29,8 @@ export function TesterPanel() {
       <div className="row"><button className="btn alt" onClick={() => s.setTester({ dayOffset: s.tester.dayOffset + 1 })}>Next day</button><button className="btn alt" onClick={() => s.setTester({ dayOffset: s.tester.dayOffset + 7 })}>Next week</button><button className="btn alt" onClick={() => s.setTester({ dayOffset: 0 })}>Real date</button></div>
       <h3>Path</h3>
       <div className="row"><button className="btn alt" onClick={() => finish(1)}>Finish section 1</button><button className="btn alt" onClick={() => finish(FREE_SECTIONS)}>Finish the free path</button></div>
+      <h3>Nook Tiles: {s.tiles}</h3>
+      <div className="row"><button className="btn alt" onClick={() => s.set({ tiles: s.tiles + SET_SIZE })}>Add a full set</button><button className="btn alt" onClick={() => s.set({ tiles: (Math.floor(s.tiles / SET_SIZE) + 1) * SET_SIZE - 5 })}>5 short of a set</button></div>
       <h3>Data</h3>
       <div className="row"><button className="btn alt" onClick={sample}>Add sample progress</button><button className="btn alt" onClick={() => { s.reset(); setOpen(false) }}>Reset everything</button></div>
     </Sheet>}

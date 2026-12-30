@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { applyAppIcon } from './platform/appIcon'
 import { TESTER_PANEL } from './platform/tester'
-import { useStore } from './store'
-import { CoachImg, asset, go, useRoute } from './ui/kit'
+import { inPlay, useStore } from './store'
+import { CoachImg, Design, asset, go, useRoute } from './ui/kit'
 import { Home } from './screens/Home'
 import { LessonPlayer } from './screens/Lesson'
 import { PathScreen } from './screens/PathScreen'
@@ -17,12 +17,13 @@ const TABS = [['', 'Home', 'bam_1'], ['path', 'Path', 'flower'], ['play', 'Play'
 export default function App() {
   const route = useRoute()
   const coach = useStore((s) => s.coach)
+  const design = useStore(inPlay)
   useEffect(() => { void applyAppIcon(coach) }, [coach])
   useEffect(() => { window.scrollTo(0, 0) }, [route])
   const [name, arg] = route.split('/')
   const focus = ['lesson', 'table', 'ready'].includes(name)
   return (
-    <div className={`app ${focus ? 'focus' : ''}`}>
+    <Design.Provider value={design}><div className={`app ${focus ? 'focus' : ''}`}>
       {name === 'path' ? <PathScreen view={arg} /> : name === 'lesson' ? <LessonPlayer key={arg} id={arg} /> : name === 'ready' ? <ReadyScreen />
         : name === 'play' || name === 'table' ? <PlayScreen atTable={name === 'table'} /> : name === 'card' ? <CardScreen /> : name === 'coach' ? <CoachScreen settings={arg === 'settings'} /> : <Home />}
       {!focus && <nav className="tabs" aria-label="Main">{TABS.map(([to, label, tile]) => (
@@ -30,6 +31,6 @@ export default function App() {
           {tile ? <img src={asset(`tiles/${tile}.png`)} alt="" /> : <CoachImg pose="welcome" />}<span>{label}</span>
         </button>))}</nav>}
       {TESTER_PANEL && <TesterPanel />}
-    </div>
+    </div></Design.Provider>
   )
 }

@@ -1,11 +1,13 @@
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { handById } from './card'
 import { addDays, nextCard, weekStrip } from './calendar'
 import { FREE_SECTIONS, GAME_GOAL, beatsOf, LEGEND_TRIES, LESSON_COUNT, SECTIONS, buildDailySteps, buildLesson, buildMix, lessonById, lessonFor, lessonsOf, lockOf, sectionState, skillNow, upNext, weakestSkill, type Marks } from './path'
-import { EARN, RACKS, SET_SIZE, MOST_OFF, discount, dollars, finishLesson, freshDay, fromV1, goalsFor, rackOf, type LessonResult, type Rewards } from './progress'
+import { EARN, RACKS, SET_SIZE, MOST_OFF, discount, dollars, finishLesson, freshDay, fromV1, goalsFor, haveIn, ownsSet, rackOf, type LessonResult, type Rewards } from './progress'
 import { MAKERS, SLOW, printOf, subjectOf } from './questions'
 import { priceAfter } from '../config/pricing'
-import { buildDeck, parseTiles } from './tiles'
+import { TILE_SETS, designOf } from '../config/tileSets'
+import { buildDeck, parseTiles, tileArt } from './tiles'
 
 const fresh: Rewards = { marks: {}, days: {}, tiles: 0, skills: {}, today: freshDay(''), dailyDay: '', totals: { seconds: 0, right: 0 } }
 const result = (id: string, chombos = 0): LessonResult => ({ id, seconds: 90, accuracy: 100, chombos, right: 10, run: 8, answers: [['tiles', 100]] })
@@ -169,6 +171,24 @@ describe('rewards', () => {
     expect(rackOf(SET_SIZE, true)).toMatchObject({ sets: 1, n: 3, full: true })
     const a = finishLesson({ ...fresh, tiles: 30 }, day, result('tiles-1')).report.tiles
     expect(a.from).toBe(30)
+  })
+  it('gives every full set its own design, ending with marble and red', () => {
+    expect(rackOf(SET_SIZE)).toMatchObject({ set: 1 })
+    expect(rackOf(SET_SIZE, true)).toMatchObject({ set: 0 })
+    expect([0, 1, 7, 8].map((n) => designOf(n).id)).toEqual(['classic', 'porcelain', 'red', 'classic'])
+    expect(TILE_SETS.slice(-2).map((t) => t.id)).toEqual(['marble', 'red'])
+    const tiles = SET_SIZE + 40 // Blue Porcelain, four tiles into the second rack
+    expect([[0, 3], [1, 0], [1, 1], [1, 2], [2, 0]].map(([set, n]) => haveIn(tiles, set, n))).toEqual([44, 36, 4, 0, 0])
+  })
+  it('lets you play with the first design and any finished one', () => {
+    expect([0, 1, 2, -1].map((n) => ownsSet(0, n))).toEqual([true, false, false, false])
+    expect([1, 2].map((n) => ownsSet(SET_SIZE * 2 - 1, n))).toEqual([false, false])
+    expect([1, 2].map((n) => ownsSet(SET_SIZE * 2, n))).toEqual([true, false])
+    expect(TILE_SETS.every((_, n) => ownsSet(SET_SIZE * 9, n))).toBe(true)
+  })
+  it('has artwork for every face of every design', () => {
+    const missing = TILE_SETS.flatMap((t) => [...new Set(RACKS.flatMap((r) => r.kinds))].map((k) => `public/assets/tiles/${tileArt(k, t.id)}`)).filter((f) => !existsSync(f))
+    expect(missing).toEqual([])
   })
   it('brings old saves along', () => {
     const o = fromV1({ daily: { '2027-01-04': {}, '2027-01-05': {} }, drills: { a: 1, b: 1, c: 1, d: 1, e: 1 }, checkins: { '2027-01-04': { skills: { jokers: 60 } } } })

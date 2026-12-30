@@ -2,12 +2,13 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { COACHES, coachById, type CoachId } from './config/coaches'
 import { FREE_REVIEWS_PER_DAY } from './config/pricing'
+import { TILE_SETS } from './config/tileSets'
 import { addDays, dateKey } from './engine/calendar'
 import type { Skill } from './engine/challenge'
 import { chooseGoal, type Difficulty, type GameState } from './engine/game'
 import { GOALS_AFTER } from './engine/goals'
 import { lessonsDone } from './engine/path'
-import { freshDay, fromV1, type Rewards } from './engine/progress'
+import { freshDay, fromV1, ownsSet, type Rewards } from './engine/progress'
 import { TESTER } from './platform/tester'
 
 export interface Settings { wheels: boolean; labels: boolean; shorthand: boolean; sound: boolean; blanks: number; difficulty: Difficulty; goals: boolean }
@@ -21,6 +22,8 @@ export interface LessonHand { id: string; game: GameState; hints: number; second
 interface Saved extends Rewards {
   open: Record<string, OpenLesson>; hand: LessonHand | null
   coach: CoachId; pro: boolean
+  /** The tile design chosen for the table and lessons. Read it through `inPlay`. */
+  tileSet: string
   /** Coaches unlocked before the rules for it changed. */
   met: CoachId[]
   hands: { played: number; won: number }; reviews: { day: string; used: number }; handNo: number
@@ -39,7 +42,7 @@ interface Actions {
   pickGoal: (hand: string | null) => void
 }
 const fresh: Saved = {
-  coach: 'magoo', pro: false, met: [], marks: {}, days: {}, tiles: 0, skills: {}, today: freshDay(''), dailyDay: '', totals: { seconds: 0, right: 0 }, open: {}, hand: null, hands: { played: 0, won: 0 }, reviews: { day: '', used: 0 }, handNo: 1, wins: {}, tried: {}, counted: { seed: '', won: false },
+  coach: 'magoo', pro: false, tileSet: TILE_SETS[0].id, met: [], marks: {}, days: {}, tiles: 0, skills: {}, today: freshDay(''), dailyDay: '', totals: { seconds: 0, right: 0 }, open: {}, hand: null, hands: { played: 0, won: 0 }, reviews: { day: '', used: 0 }, handNo: 1, wins: {}, tried: {}, counted: { seed: '', won: false },
   settings: { wheels: true, labels: true, shorthand: false, sound: true, blanks: 0, difficulty: 'easy', goals: true }, game: null, tester: { pro: false, coaches: false, goals: false, dayOffset: 0 },
 }
 export const useStore = create<Saved & Actions>()(persist((set) => ({
@@ -64,6 +67,8 @@ export const useStore = create<Saved & Actions>()(persist((set) => ({
 }))
 
 export const isPro = (s: Saved) => s.pro || (TESTER && s.tester.pro)
+/** The design in play: the chosen one, as long as its set is finished. */
+export const inPlay = (s: Saved) => (ownsSet(s.tiles, TILE_SETS.findIndex((t) => t.id === s.tileSet)) ? s.tileSet : TILE_SETS[0].id)
 export const todayKey = (s: Saved) => addDays(dateKey(new Date()), TESTER ? s.tester.dayOffset : 0)
 export const goalsReady = (s: Saved) => s.hands.played >= GOALS_AFTER || (TESTER && s.tester.goals)
 export const statOf = (s: Saved, stat: 'lessons' | 'hands') => (stat === 'lessons' ? lessonsDone(s.marks) : s.hands.played)
